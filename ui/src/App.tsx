@@ -562,45 +562,33 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
         <p style={{ margin: 0, fontSize: 14, color: C.strong }}>{L(`当前 ${level} 档：${levelHint(level, cards)}。默认 3 档。`, `Level ${level}: ${levelHint(level, cards)}. Default is 3.`)}</p>
       </Section>
 
-      <Section icon={<BookMarked size={16} />} title={L('经典理论', 'Classic theories')} hint={L('每批里至少几张来自其他学科的经典理论（经济学、认知心理学、生态学、组织理论等），不是新闻。它们算在探索卡片里，所以 0 档完全利用时没有。默认 1 张。', 'How many cards per batch are classic theories from other fields (economics, cognitive psychology, ecology, organization theory and more) rather than news. They count as exploration cards, so level 0 has none. Default is 1.')}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('经典理论', 'Classic theories')}>
-          {[0, 1, 2, 3].map((n) => {
-            const on = n === classic
-            return (
-              <button key={n} type="button" role="radio" aria-checked={on} onClick={() => saveClassic(n)} disabled={!!busy}
-                style={{ width: 44, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 14.5, fontWeight: on ? 700 : 500,
-                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{n}</button>
-            )
-          })}
-        </div>
-      </Section>
-
-      <Section icon={<Settings size={16} />} title={L('语言', 'Language')} hint={L('界面语言。「自动」跟随 Kiro Crew 的界面语言。卡片和学习对话的语言按「关于你」里的表达偏好。', 'App language. Auto follows the Kiro Crew UI language. Cards and the chat follow the writing style under About you.')}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('语言', 'Language')}>
-          {[['auto', L('自动', 'Auto')], ['zh', '中文'], ['en', 'English']].map(([v, label]) => {
-            const on = v === lang
-            return (
-              <button key={v} type="button" role="radio" aria-checked={on} onClick={() => saveLang(v)} disabled={!!busy}
-                style={{ height: 34, padding: '0 14px', borderRadius: 10, cursor: 'pointer', fontSize: 13.5, fontWeight: on ? 650 : 500,
-                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{label}</button>
-            )
-          })}
-        </div>
-      </Section>
-
-      <Section icon={<Layers size={16} />} title={L('每批几张', 'Cards per batch')} hint={L('定时推送和「再来一批」都按这个数生成。默认 3 张。', 'Used by scheduled runs and More. Default is 3.')}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('每批条数', 'Cards per batch')}>
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
-            const on = n === cards
-            return (
-              <button key={n} type="button" role="radio" aria-checked={on} onClick={() => saveCards(n)} disabled={!!busy}
-                style={{ width: 44, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 14.5, fontWeight: on ? 700 : 500,
-                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{n}</button>
-            )
-          })}
-        </div>
-        <p style={{ ...small, margin: 0 }}>{L('张数越多，每次生成越久。一批 5 张以上通常要 10 分钟以上。', 'More cards take longer. 5 or more usually take over 10 minutes.')}</p>
-      </Section>
+      <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', alignItems: 'stretch' }}>
+        <Section icon={<Layers size={16} />} title={L('每批几张', 'Cards per batch')} hint={L('定时推送和「再来一批」都按这个数生成。默认 3 张。', 'Used by scheduled runs and More. Default is 3.')}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('每批条数', 'Cards per batch')}>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+              const on = n === cards
+              return (
+                <button key={n} type="button" role="radio" aria-checked={on} onClick={() => saveCards(n)} disabled={!!busy}
+                  style={{ width: 44, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 14.5, fontWeight: on ? 700 : 500,
+                    border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{n}</button>
+              )
+            })}
+          </div>
+          <p style={{ ...small, margin: 0 }}>{L('张数越多，每次生成越久。一批 5 张以上通常要 10 分钟以上。', 'More cards take longer. 5 or more usually take over 10 minutes.')}</p>
+        </Section>
+        <Section icon={<BookMarked size={16} />} title={L('经典理论', 'Classic theories')} hint={L('每批至少几张其他学科的经典理论，算在探索卡片里。默认 1 张。', 'Classic theories from other fields per batch; they count as exploration cards. Default is 1.')}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('经典理论', 'Classic theories')}>
+            {[0, 1, 2, 3].map((n) => {
+              const on = n === classic
+              return (
+                <button key={n} type="button" role="radio" aria-checked={on} onClick={() => saveClassic(n)} disabled={!!busy}
+                  style={{ width: 44, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 14.5, fontWeight: on ? 700 : 500,
+                    border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{n}</button>
+              )
+            })}
+          </div>
+        </Section>
+      </div>
 
       <Section icon={<CalendarClock size={16} />} title={L('什么时候推送', 'When to deliver')} hint={next ? `${L('下次运行', 'Next run')}: ${next}` : cron.job ? '' : cron.err ? `${L('读不到定时任务', 'Cannot read the scheduled job')}: ${cron.err}` : L('正在读取定时任务…', 'Reading the scheduled job…')}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -639,6 +627,19 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
           <label style={{ display: 'grid', gap: 4, ...small }}>{L('新闻搜索词（逗号分隔）', 'News search terms (comma-separated)')}<input style={input} value={terms} onChange={(e) => setTerms(e.target.value)} placeholder={L('例如：OpenAI，Kubernetes', 'e.g. OpenAI, Kubernetes')} /></label>
         </div>
         <div><Btn color={C.accent as string} title={L('保存', 'Save')} onClick={saveProfile} active={busy === 'profile'}><Save size={14} />{L('保存', 'Save')}</Btn></div>
+      </Section>
+
+      <Section icon={<Settings size={16} />} title={L('语言', 'Language')} hint={L('界面语言。「自动」跟随 Kiro Crew 的界面语言。卡片和学习对话的语言按「关于你」里的表达偏好。', 'App language. Auto follows the Kiro Crew UI language. Cards and the chat follow the writing style under About you.')}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('语言', 'Language')}>
+          {[['auto', L('自动', 'Auto')], ['zh', '中文'], ['en', 'English']].map(([v, label]) => {
+            const on = v === lang
+            return (
+              <button key={v} type="button" role="radio" aria-checked={on} onClick={() => saveLang(v)} disabled={!!busy}
+                style={{ height: 34, padding: '0 14px', borderRadius: 10, cursor: 'pointer', fontSize: 13.5, fontWeight: on ? 650 : 500,
+                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{label}</button>
+            )
+          })}
+        </div>
       </Section>
     </div>
   )
