@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import {
   Check, ChevronDown, Compass, ExternalLink, FlaskConical, GraduationCap, HelpCircle, History, Layers,
   Lightbulb, Loader2, MessageCircleQuestion, MessagesSquare, RefreshCw,
-  Sparkles, Star, Target, Telescope, Undo2, Footprints, X, ScrollText, Settings, Play, CalendarClock, Save,
+  Sparkles, Star, Target, Telescope, Undo2, Footprints, X, ThumbsDown, ScrollText, Settings, Play, CalendarClock, Save, BookMarked,
 } from 'lucide-react'
 
 type Any = Record<string, any>
@@ -62,7 +62,7 @@ const small: CSSProperties = { fontSize: 12, color: C.muted, lineHeight: 1.5 }
 // exploration fields are fixed; a user's own work areas get a stable color from their key
 const PALETTE = ['#8b5cf6', '#f59e0b', '#3e93de', '#30a46c', '#ec4899', '#e5484d', '#14b8a6', '#a16207', '#7c3aed', '#0891b2']
 const AREA_COLOR: Record<string, string> = new Proxy({
-  research: '#6366f1', systems: '#0ea5e9', strategy: '#d97706', economics: '#059669',
+  research: '#6366f1', classics: '#b45309', systems: '#0ea5e9', strategy: '#d97706', economics: '#059669',
   learning: '#db2777', industry: '#64748b',
 } as Record<string, string>, {
   get: (t, k: string) => t[k] || (k ? PALETTE[[...k].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length] : undefined),
@@ -72,10 +72,12 @@ const AREA_COLOR: Record<string, string> = new Proxy({
 const MARKS = {
   read: { on: 'read', off: 'unread', get label() { return L('已读', 'Read') }, icon: <Check size={14} />, color: C.ok, get hint() { return L('标记已读，阅读记录会留在历史里', 'Mark as read; it stays in your reading history') } },
   useful: { on: 'useful', off: 'unuseful', get label() { return L('有用', 'Useful') }, icon: <Star size={14} />, color: C.warn, get hint() { return L('标记有用：以后多推这一类，并接着讲这个主题', 'Mark as useful: more like this, and a follow-up on the topic') } },
+  dislike: { on: 'dislike', off: 'undislike', get label() { return L('不感兴趣', 'Not interested') }, icon: <ThumbsDown size={14} />, color: C.muted, get hint() { return L('不感兴趣：记为一次推荐失败，以后避开这一类', 'Not interested: logged as a missed recommendation; similar ones are avoided') } },
 } as const
 const TOAST = (k: string) => ({
   read: L('已标记已读', 'Marked as read'), unread: L('已取消已读', 'Marked as unread'),
   useful: L('已标记有用，以后会多推这一类', 'Marked as useful; you will get more like this'), unuseful: L('已取消有用', 'No longer marked useful'),
+  dislike: L('已记为不感兴趣，以后会避开这一类', 'Marked not interested; similar ones will be avoided'), undislike: L('已取消不感兴趣', 'No longer marked not interested'),
 } as Record<string, string>)[k]
 
 function fmtTime(iso?: string): string {
@@ -150,9 +152,10 @@ function Card({ it, labels, onMark, onAsk }: {
     <article style={{ ...card, display: 'grid', gap: 14, borderLeft: `4px solid ${color}`, padding: '20px 24px', opacity: read && !useful ? 0.92 : 1 }}>
       <header style={{ display: 'grid', gap: 6 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Pill color={color}>{explore ? <Telescope size={12} /> : <Target size={12} />}{explore ? L('探索', 'Explore') : L('本职', 'Core')} · {labels[it.area]?.label || it.area}</Pill>
+          <Pill color={color}>{explore ? <Telescope size={12} /> : <Target size={12} />}{it.area === 'classics' ? L('经典', 'Classic') : explore ? L('探索', 'Explore') : L('本职', 'Core')} · {it.area === 'classics' ? [it.discipline, it.year].filter(Boolean).join(' · ') : labels[it.area]?.label || it.area}</Pill>
           {it.source && <span style={small}>{it.source}</span>}
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+            {it.dislike_at && <Pill color={C.muted as string}><ThumbsDown size={11} />{L('不感兴趣', 'Not interested')}</Pill>}
             {useful && <Pill color={C.warn as string}><Star size={11} />{L('有用', 'Useful')}</Pill>}
             {read && <Pill color={C.ok as string}><Check size={11} />{L('已读', 'Read')} {fmtTime(it.read_at)}</Pill>}
           </span>
@@ -182,9 +185,9 @@ function Card({ it, labels, onMark, onAsk }: {
         </div>
       )}
       <footer style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-        {it.id && (['read', 'useful'] as const).map((k) => {
+        {it.id && (['read', 'useful', 'dislike'] as const).map((k) => {
           const m = MARKS[k]
-          const on = k === 'read' ? read : useful
+          const on = k === 'read' ? read : k === 'useful' ? useful : !!it.dislike_at
           return (
             <Btn key={k} color={m.color as string} title={on ? L(`取消${m.label}`, `Undo ${m.label}`) : m.hint} active={on}
               onClick={() => onMark(it.id, on ? m.off : m.on)}>
@@ -288,7 +291,7 @@ function Tabs({ value, onChange }: { value: string; onChange: (v: string) => voi
 }
 
 const FILTERS = () => [
-  { k: 'all', label: L('全部', 'All') }, { k: 'useful', label: L('有用', 'Useful') }, { k: 'read', label: L('已读', 'Read') }, { k: 'unread', label: L('未读', 'Unread') },
+  { k: 'all', label: L('全部', 'All') }, { k: 'useful', label: L('有用', 'Useful') }, { k: 'read', label: L('已读', 'Read') }, { k: 'unread', label: L('未读', 'Unread') }, { k: 'dislike', label: L('不感兴趣', 'Not interested') },
 ]
 
 function HistoryRow({ h, labels, onMark, onAsk }: { h: Any; labels: Any; onMark: (id: string, kind: string) => void; onAsk: (it: Any) => void }) {
@@ -303,6 +306,7 @@ function HistoryRow({ h, labels, onMark, onAsk }: { h: Any; labels: Any; onMark:
           {h.takeaway && <span style={{ ...small, display: 'block' }}>{h.takeaway}</span>}
         </span>
         <span style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center', marginLeft: 'auto' }}>
+          {h.dislike_at && <Pill color={C.muted as string}><ThumbsDown size={11} />{L('不感兴趣', 'Not interested')}</Pill>}
           {h.useful_at && <Pill color={C.warn as string}><Star size={11} />{L('有用', 'Useful')}</Pill>}
           {h.read_at ? <Pill color={C.ok as string}><Check size={11} />{L('已读', 'Read')} {fmtTime(h.read_at)}</Pill> : <span style={small}>{L('未读', 'Unread')}</span>}
           <ChevronDown size={15} color={C.muted as string} style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
@@ -316,19 +320,20 @@ function HistoryRow({ h, labels, onMark, onAsk }: { h: Any; labels: Any; onMark:
 function HistoryList({ items, labels, onMark, onAsk }: { items: Any[]; labels: Any; onMark: (id: string, kind: string) => void; onAsk: (it: Any) => void }) {
   const [f, setF] = useState<string>('all')
   if (!items.length) return <p style={small}>{L('还没有历史记录。', 'No history yet.')}</p>
-  const keep = (h: Any) => f === 'all' || (f === 'useful' ? !!h.useful_at : f === 'read' ? !!h.read_at : !h.read_at)
+  const keep = (h: Any) => f === 'all' || (f === 'useful' ? !!h.useful_at : f === 'read' ? !!h.read_at : f === 'dislike' ? !!h.dislike_at : !h.read_at)
   const shown = items.filter(keep)
   const days: Record<string, Any[]> = {}
   shown.forEach((h) => { (days[h.date] = days[h.date] || []).push(h) })
   const nRead = items.filter((h) => h.read_at).length
   const nUseful = items.filter((h) => h.useful_at).length
+  const nDislike = items.filter((h) => h.dislike_at).length
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         {FILTERS().map((x) => (
           <Btn key={x.k} color={C.accent as string} title={x.label} active={f === x.k} onClick={() => setF(x.k)}>{x.label}</Btn>
         ))}
-        <span style={{ ...small, marginLeft: 'auto' }}>{L(`共 ${items.length} 张，已读 ${nRead}，有用 ${nUseful}。点一行展开整张卡片。`, `${items.length} cards, ${nRead} read, ${nUseful} useful. Click a row to open the full card.`)}</span>
+        <span style={{ ...small, marginLeft: 'auto' }}>{L(`共 ${items.length} 张，已读 ${nRead}，有用 ${nUseful}，不感兴趣 ${nDislike}。点一行展开整张卡片。`, `${items.length} cards, ${nRead} read, ${nUseful} useful, ${nDislike} not interested. Click a row to open the full card.`)}</span>
       </div>
       {!shown.length && <p style={small}>{L('没有符合的卡片。', 'No matching cards.')}</p>}
       {Object.entries(days).map(([day, list]) => (
@@ -460,6 +465,7 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   const [level, setLevel] = useState<number>(settings?.explore_level ?? 3)
   const [cards, setCards] = useState<number>(settings?.cards ?? 3)
   const [lang, setLang] = useState<string>(settings?.language || 'auto')
+  const [classic, setClassic] = useState<number>(settings?.classic ?? 1)
   const [days, setDays] = useState<string[]>(sc.days || DAYS.map(([d]) => d))
   const [time, setTime] = useState<string>(sc.time || '07:00')
   const [name, setName] = useState<string>(settings?.name || '')
@@ -488,6 +494,10 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   const saveLevel = async (n: number) => {
     setLevel(n)
     if (await save('level', { explore_level: n })) notify(L(`探索档位改为 ${n}：${LEVELS[n].label}。下一次推荐开始生效。`, `Exploration set to ${n}: ${LEVELS[n].label}. Applies from the next batch.`))
+  }
+  const saveClassic = async (n: number) => {
+    setClassic(n)
+    if (await save('classic', { classic: n })) notify(L(`每批至少 ${n} 张经典理论。下一批开始生效。`, `At least ${n} classic theory card(s) per batch from the next batch.`))
   }
   const saveLang = async (v: string) => {
     setLang(v)
@@ -550,6 +560,19 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', ...small }}><span>{L('← 利用（exploitation）', '← Exploitation')}</span><span>{L('探索（exploration）→', 'Exploration →')}</span></div>
         <p style={{ margin: 0, fontSize: 14, color: C.strong }}>{L(`当前 ${level} 档：${levelHint(level, cards)}。默认 3 档。`, `Level ${level}: ${levelHint(level, cards)}. Default is 3.`)}</p>
+      </Section>
+
+      <Section icon={<BookMarked size={16} />} title={L('经典理论', 'Classic theories')} hint={L('每批里至少几张来自其他学科的经典理论（经济学、认知心理学、生态学、组织理论等），不是新闻。它们算在探索卡片里，所以 0 档完全利用时没有。默认 1 张。', 'How many cards per batch are classic theories from other fields (economics, cognitive psychology, ecology, organization theory and more) rather than news. They count as exploration cards, so level 0 has none. Default is 1.')}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('经典理论', 'Classic theories')}>
+          {[0, 1, 2, 3].map((n) => {
+            const on = n === classic
+            return (
+              <button key={n} type="button" role="radio" aria-checked={on} onClick={() => saveClassic(n)} disabled={!!busy}
+                style={{ width: 44, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 14.5, fontWeight: on ? 700 : 500,
+                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{n}</button>
+            )
+          })}
+        </div>
       </Section>
 
       <Section icon={<Settings size={16} />} title={L('语言', 'Language')} hint={L('界面语言。「自动」跟随 Kiro Crew 的界面语言。卡片和学习对话的语言按「关于你」里的表达偏好。', 'App language. Auto follows the Kiro Crew UI language. Cards and the chat follow the writing style under About you.')}>
@@ -702,7 +725,7 @@ export default function ZpdDaily() {
     try {
       const res: Any = await api.post(FB_API, { item_id: id, kind })
       if (res && res.ok === false) throw new Error(res.error || L('记录失败', 'Could not save'))
-      const undo: Record<string, string> = { read: 'unread', unread: 'read', useful: 'unuseful', unuseful: 'useful' }
+      const undo: Record<string, string> = { read: 'unread', unread: 'read', useful: 'unuseful', unuseful: 'useful', dislike: 'undislike', undislike: 'dislike' }
       setToast({ msg: TOAST(kind) || L('已记录', 'Saved'), undo: prev === undefined ? () => mark(id, undo[kind], '') : undefined })
     } catch (e: any) {
       setToast({ msg: `${L('记录失败', 'Could not save')}: ${String(e?.message || e)}` })

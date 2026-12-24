@@ -57,7 +57,7 @@ DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 KEY_RE = re.compile(r"^[a-z0-9-]{1,24}$")
 ABOUT = ("name", "role", "curious", "style", "search_terms", "areas", "notes_dir")
-KINDS = ("read", "unread", "useful", "unuseful")
+KINDS = ("read", "unread", "useful", "unuseful", "dislike", "undislike")
 # feedback.json from v0.1 / v0.2 still holds these; they map onto the two marks
 LEGACY = {"got": ("read",), "hard": ("read",), "easy": ("read",), "shift": ("read",), "deeper": ("read", "useful")}
 SLOT_RE = re.compile(r"^[A-Za-z0-9._:-]{1,160}$")
@@ -123,14 +123,20 @@ def _marks(events):
             elif kind == "useful":
                 d.setdefault("read", at)
                 d.setdefault("useful", at)
+                d.pop("dislike", None)
             elif kind == "unuseful":
                 d.pop("useful", None)
+            elif kind == "dislike":  # 不感兴趣: a failed recommendation; it rules out 有用
+                d.setdefault("dislike", at)
+                d.pop("useful", None)
+            elif kind == "undislike":
+                d.pop("dislike", None)
     return out
 
 
 def _with_marks(it, marks):
     m = marks.get(it.get("id")) or {}
-    return {**it, "read_at": m.get("read") or "", "useful_at": m.get("useful") or ""}
+    return {**it, "read_at": m.get("read") or "", "useful_at": m.get("useful") or "", "dislike_at": m.get("dislike") or ""}
 
 
 def _state() -> dict:
@@ -153,6 +159,7 @@ def _settings() -> dict:
     s = _load("settings.json", {})
     s.setdefault("explore_level", 3)
     s.setdefault("cards", 3)
+    s.setdefault("classic", 1)
     s.setdefault("schedule", {"days": list(DAYS), "time": "07:00", "timezone": ""})
     return s
 
@@ -167,6 +174,11 @@ def _save_settings(req: dict) -> dict:
     cur = _settings()
     before = json.dumps(cur, sort_keys=True, ensure_ascii=False)
     old = {k: json.dumps(cur.get(k), sort_keys=True, ensure_ascii=False) for k in ABOUT}
+    if "classic" in req:
+        c = req["classic"]
+        if not isinstance(c, int) or isinstance(c, bool) or not 0 <= c <= 3:
+            return {"ok": False, "error": "classic must be 0-3"}
+        cur["classic"] = c
     if "cards" in req:
         n = req["cards"]
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 8:

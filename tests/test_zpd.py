@@ -19,7 +19,7 @@ import urllib.request
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECRET = "test-secret"
-EXPLORE = ("research", "systems", "strategy", "economics", "learning", "industry")
+EXPLORE = ("research", "systems", "strategy", "economics", "learning", "industry", "classics")
 
 
 def _draft(areas=("harness", "systems", "research"), topics=("acp-subagents", "new:分布式共识", "new:间隔重复"), salt="a"):
@@ -51,6 +51,7 @@ class Base(unittest.TestCase):
         self.r = importlib.reload(refresh)
         self.s = importlib.reload(server)
         self.s._sdk_verify = None  # use the documented HMAC path in tests
+        self.write("settings.json", {"classic": 0})  # most tests check other rules; classics have their own test
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
@@ -127,9 +128,9 @@ class TestRefresh(Base):
         d = _draft(topics=("acp-subagents", "new:prompt caching", "new:主题二"))
         self.assertTrue(any("新主题" in e for e in self.r.validate(d, prof, hist, 3)))
         # the level comes from settings.json when not given
-        self.write("settings.json", {"explore_level": 5})
+        self.write("settings.json", {"classic": 0, "explore_level": 5})
         self.assertEqual(self.r.settings()["explore_level"], 5)
-        self.write("settings.json", {"explore_level": 9})
+        self.write("settings.json", {"classic": 0, "explore_level": 9})
         self.assertEqual(self.r.settings()["explore_level"], 3)              # out of range -> default
 
     def test_no_repeat_of_past_links(self):
@@ -188,17 +189,55 @@ class TestRefresh(Base):
         five = _draft(areas=("harness", "eval", "systems", "research", "learning"),
                       topics=("acp-subagents", "new:主题一", "new:主题二", "new:主题三", "new:主题四"))
         self.assertTrue(any("正好 3 条" in e for e in self.r.validate(five, prof, hist, 3)))
-        self.write("settings.json", {"cards": 5})
+        self.write("settings.json", {"classic": 0, "cards": 5})
         self.assertEqual(self.r.settings()["cards"], 5)
         self.assertEqual(self.r.validate(five, prof, hist, 3), [])            # 2 zone + 3 explore, 4 new
         self.assertTrue(self.r.validate(five, prof, hist, 4))                 # level 4 needs 5 new
         one = _draft(areas=("systems",), topics=("new:主题甲",))
         self.assertEqual(self.r.validate(one, prof, hist, 3, 1), [])
-        self.write("settings.json", {"cards": 99})
+        self.write("settings.json", {"classic": 0, "cards": 99})
         self.assertEqual(self.r.settings()["cards"], 3)
 
+    def test_classic_cards(self):
+        prof, hist = self.prof(), []
+        self.write("settings.json", {"classic": 1})
+        errs = self.r.validate(_draft(), prof, hist, 3)
+        self.assertTrue(any("经典理论" in e for e in errs))
+        d = _draft(areas=("harness", "systems", "classics"), topics=("acp-subagents", "new:主题一", "new:Goodhart 定律"))
+        self.assertTrue(any("缺 discipline" in e for e in self.r.validate(d, prof, hist, 3)))
+        d["items"][2].update({"discipline": "经济学", "year": "1975", "title": "Goodhart's law"})
+        self.assertEqual(self.r.validate(d, prof, hist, 3), [])
+        self.commit(d)
+        h = self.jl("history.json")
+        self.assertEqual(h[-1]["discipline"], "经济学")
+        d2 = _draft(areas=("harness", "systems", "classics"), topics=("acp-subagents", "new:主题二", "new:再推一次"), salt="z")
+        d2["items"][2].update({"discipline": "经济学", "year": "1975", "title": "goodhart's law "})
+        self.assertTrue(any("以前推过" in e for e in self.r.validate(d2, prof, h, 3)))  # same theory, new link
+        self.assertEqual(self.r.classic_rotation(h)[-1], "经济学")             # just served -> last in rotation
+        self.assertEqual(self.r.classic_target({"classic": 3}, 2), 2)         # capped by exploration cards
+        self.assertEqual(self.r.classic_target({"classic": 1}, 0), 0)         # level 0: no classics
+
+    def test_dislike_is_a_failed_recommendation(self):
+        self.commit(_draft())
+        items = self.jl("today.json")["items"]
+        ev = lambda it, kind, at: {"item_id": it["id"], "kind": kind, "at": at, "area": it["area"],  # noqa: E731
+                                   "topic_id": it["topic_id"], "title": it["title"]}
+        events = [ev(items[1], "useful", "2026-12-24T09:00:00+08:00"), ev(items[1], "dislike", "2026-12-24T09:05:00+08:00"),
+                  ev(items[2], "dislike", "2026-12-24T09:06:00+08:00")]
+        self.write("feedback.json", events)
+        marks = self.r.card_marks(events)
+        self.assertTrue(marks[items[1]["id"]]["dislike"])
+        self.assertNotIn("useful", marks[items[1]["id"]])                     # 不感兴趣 replaces 有用
+        prof = self.prof()
+        notes = self.r.apply_feedback(prof)
+        self.assertFalse(any(d["item_id"] == items[1]["id"] for d in prof["deepen"]))
+        self.assertTrue(any("推荐失败" in n for n in notes))
+        lines = "\n".join(self.r.evidence_lines(prof, {}, self.jl("history.json"), []))
+        self.assertIn("推荐失败", lines)
+        self.assertIn(items[2]["title"], lines.split("推荐失败")[1])
+
     def test_profile_update_changes_about(self):
-        self.write("settings.json", {"role": "旧描述", "search_terms": ["a"],
+        self.write("settings.json", {"classic": 0, "role": "旧描述", "search_terms": ["a"],
                                      "user_edits": {"curious": "2999-01-01T00:00:00+08:00"}})
         patch = {"summary": "工作重心变了", "changes": [
             {"op": "about", "field": "role", "value": "新描述", "evidence": "周报 12/20"},
@@ -250,7 +289,7 @@ class TestRefresh(Base):
 
     def test_init_uses_settings_areas_when_present(self):
         os.remove(os.path.join(self.tmp, "profile.json"))
-        self.write("settings.json", {"name": "小王", "areas": [
+        self.write("settings.json", {"classic": 0, "name": "小王", "areas": [
             {"key": "devops", "label": "DevOps", "keywords": ["k8s", "ci"]}, {"key": "research", "label": "撞名"}]})
         self.r.cmd_init()
         prof = self.prof()
@@ -366,6 +405,8 @@ class TestBackend(Base):
         self.assertTrue(st["today"]["items"][0]["read_at"])
         self.assertEqual(st["today"]["items"][0]["useful_at"], "")
         self.assertTrue(st["history"][-1].get("points"))                     # history carries full cards
+        self.assertEqual(self.call("POST", fb, {"item_id": iid, "kind": "dislike"})[0], 200)
+        self.assertTrue(self.call("GET", "/apps/zpd-daily/api/state")[1]["today"]["items"][0]["dislike_at"])
         self.call("POST", fb, {"item_id": iid, "kind": "unread"})
         self.assertEqual(self.call("GET", "/apps/zpd-daily/api/state")[1]["today"]["items"][0]["read_at"], "")
 
