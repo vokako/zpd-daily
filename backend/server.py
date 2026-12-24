@@ -172,6 +172,10 @@ def _save_settings(req: dict) -> dict:
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 8:
             return {"ok": False, "error": "cards must be 1-8"}
         cur["cards"] = n
+    if "language" in req:
+        if req["language"] not in ("auto", "zh", "en"):
+            return {"ok": False, "error": "language must be auto, zh or en"}
+        cur["language"] = req["language"]
     if "explore_level" in req:
         lvl = req["explore_level"]
         if not isinstance(lvl, int) or isinstance(lvl, bool) or not 0 <= lvl <= 5:

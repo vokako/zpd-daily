@@ -226,18 +226,36 @@ class TestRefresh(Base):
             with self.assertRaises(SystemExit):
                 self.r.cmd_profile_update(os.path.join(self.tmp, "patch.json"))
 
-    def test_init_builds_profile_from_settings(self):
+    def test_first_run_needs_no_settings(self):
         os.remove(os.path.join(self.tmp, "profile.json"))
-        with self.assertRaises(SystemExit):
-            self.r.cmd_init()                                               # no areas yet
+        self.r.cmd_context()                                                # no settings, no profile: no stop
+        prof = self.prof()
+        self.assertFalse(self.r.has_zone(prof))
+        self.assertEqual(self.r.mix_target(3, 3, False), (0, 3))           # all explore until areas exist
+        text = open(os.path.join(self.tmp, "work", "context.md"), encoding="utf-8").read()
+        self.assertIn("画像还很空", text)
+        # the agent builds it from memory in the same run: areas first, then topics
+        self.write("patch.json", {"summary": "从 Kiro Crew memory 建立画像", "changes": [
+            {"op": "about", "field": "role", "value": "后端工程师", "evidence": "Kiro Crew memory"},
+            {"op": "about", "field": "name", "value": "小林", "evidence": "Kiro Crew memory"},
+            {"op": "area", "key": "payments", "label": "支付", "keywords": ["payment"], "evidence": "memory"},
+            {"op": "add", "band": "learning", "area": "payments", "topic": "对账", "evidence": "对话 12/20"}]})
+        self.r.cmd_profile_update(os.path.join(self.tmp, "patch.json"))
+        prof = self.prof()
+        self.assertTrue(self.r.has_zone(prof))
+        self.assertEqual(prof["person"], "小林")
+        self.assertEqual(self.r.tag_area("payment outage", self.r.area_patterns(prof)), "payments")
+        self.r.cmd_init()                                                   # existing profile: unchanged
+        self.assertEqual(self.prof()["person"], "小林")
+
+    def test_init_uses_settings_areas_when_present(self):
+        os.remove(os.path.join(self.tmp, "profile.json"))
         self.write("settings.json", {"name": "小王", "areas": [
             {"key": "devops", "label": "DevOps", "keywords": ["k8s", "ci"]}, {"key": "research", "label": "撞名"}]})
         self.r.cmd_init()
         prof = self.prof()
-        self.assertEqual(prof["person"], "小王")
         self.assertFalse(prof["areas"]["devops"]["explore"])
         self.assertTrue(prof["areas"]["research"]["explore"])               # shared explore field wins
-        self.assertEqual(self.r.tag_area("new k8s operator", self.r.area_patterns(prof)), "devops")
 
     def test_migration_keeps_entries(self):
         old = self.jl("profile.json")
@@ -369,6 +387,8 @@ class TestBackend(Base):
         self.assertEqual(self.r.settings()["explore_level"], 5)               # the script reads the same file
         self.assertEqual(set(s["user_edits"]), {"role", "search_terms", "areas"})  # what the user changed by hand
         self.assertEqual(self.call("POST", api, {"cards": 0})[0], 400)
+        self.assertEqual(self.call("POST", api, {"language": "fr"})[0], 400)
+        self.assertEqual(self.call("POST", api, {"language": "en"})[0], 200)
         self.assertEqual(self.call("POST", api, {"cards": 6})[0], 200)
         s2 = self.jl("settings.json")
         self.assertEqual(s2["cards"], 6)

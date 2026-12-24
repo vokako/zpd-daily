@@ -1,3 +1,4 @@
+import * as SDK from '@kirocrew/app-sdk'
 import { useAppApi, useAppInfo, useChatLauncher } from '@kirocrew/app-sdk'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
@@ -15,14 +16,25 @@ const CHAT_API = '/apps/zpd-daily/api/chat'
 // One dedicated chat for every ZPD question. POST /api/chat/slots with a name
 // returns the existing slot when it is already there.
 const CHAT_NAME = 'zpd-daily-chat'
-const CHAT_TITLE = 'ZPD Daily 学习'
+/* ---------- language: settings.language, else the Kiro Crew UI language ---------- */
+type Lang = 'zh' | 'en'
+let LANG: Lang = 'zh'
+function hostLang(): Lang {
+  let loc = ''
+  try { loc = (SDK as any).activeLocale?.() || '' } catch { /* older host */ }
+  if (!loc && typeof navigator !== 'undefined') loc = navigator.language || ''
+  return loc.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+}
+const L = (zh: string, en: string) => (LANG === 'en' ? en : zh)
+const LOCALE = () => (LANG === 'en' ? 'en-US' : 'zh-CN')
+const CHAT_TITLE = 'ZPD Daily'
 const SETTINGS_API = '/apps/zpd-daily/api/settings'
 const CRONS = '/api/crons'
 const CRON_NAME = 'zpd-daily/daily-refresh'
 // paths come from the backend, so the app works wherever it is installed
 let APP_DIR = ''
 let DATA_DIR = ''
-const setupMsg = () => `这是 ZPD Daily 的专用学习对话。以后这里的每个问题都请先读 ${APP_DIR}/scripts/CHAT_GUIDE.md 并照做（APP=${APP_DIR}，DATA=${DATA_DIR}）：按 ${DATA_DIR}/profile.json 里的学习画像调整解释深浅，已掌握的不再解释。读完回一句「好的」即可。`
+const setupMsg = () => L(`这是 ZPD Daily 的专用学习对话。以后这里的每个问题都请先读 ${APP_DIR}/scripts/CHAT_GUIDE.md 并照做（APP=${APP_DIR}，DATA=${DATA_DIR}）：按 ${DATA_DIR}/profile.json 里的学习画像调整解释深浅，已掌握的不再解释。读完回一句「好的」即可。`, `This is the dedicated ZPD Daily learning chat. For every question here, first read ${APP_DIR}/scripts/CHAT_GUIDE.md and follow it (APP=${APP_DIR}, DATA=${DATA_DIR}): adjust the depth to the learner profile in ${DATA_DIR}/profile.json and do not re-explain what is already mastered. Reply "OK" once you have read it.`)
 const POLL_MS = 5 * 60_000
 const TZ = 'Asia/Shanghai'
 
@@ -58,24 +70,25 @@ const AREA_COLOR: Record<string, string> = new Proxy({
 
 // two independent marks per card; 有用 also counts as 已读
 const MARKS = {
-  read: { on: 'read', off: 'unread', label: '已读', icon: <Check size={14} />, color: C.ok, hint: '标记已读，阅读记录会留在历史里' },
-  useful: { on: 'useful', off: 'unuseful', label: '有用', icon: <Star size={14} />, color: C.warn, hint: '标记有用：以后多推这一类，并接着讲这个主题' },
+  read: { on: 'read', off: 'unread', get label() { return L('已读', 'Read') }, icon: <Check size={14} />, color: C.ok, get hint() { return L('标记已读，阅读记录会留在历史里', 'Mark as read; it stays in your reading history') } },
+  useful: { on: 'useful', off: 'unuseful', get label() { return L('有用', 'Useful') }, icon: <Star size={14} />, color: C.warn, get hint() { return L('标记有用：以后多推这一类，并接着讲这个主题', 'Mark as useful: more like this, and a follow-up on the topic') } },
 } as const
-const TOAST: Record<string, string> = {
-  read: '已标记已读', unread: '已取消已读', useful: '已标记有用，以后会多推这一类', unuseful: '已取消有用',
-}
+const TOAST = (k: string) => ({
+  read: L('已标记已读', 'Marked as read'), unread: L('已取消已读', 'Marked as unread'),
+  useful: L('已标记有用，以后会多推这一类', 'Marked as useful; you will get more like this'), unuseful: L('已取消有用', 'No longer marked useful'),
+} as Record<string, string>)[k]
 
 function fmtTime(iso?: string): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (isNaN(d.getTime())) return String(iso)
-  return d.toLocaleString('zh-CN', { timeZone: TZ, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+  return d.toLocaleString(LOCALE(), { timeZone: TZ, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 function dayLabel(day?: string): string {
   if (!day) return ''
   const d = new Date(`${day}T12:00:00+08:00`)
   if (isNaN(d.getTime())) return day
-  return d.toLocaleDateString('zh-CN', { timeZone: TZ, month: 'long', day: 'numeric', weekday: 'short' })
+  return d.toLocaleDateString(LOCALE(), { timeZone: TZ, month: 'long', day: 'numeric', weekday: 'short' })
 }
 
 function Pill({ color, children }: { color: string; children: ReactNode }) {
@@ -127,21 +140,21 @@ function Card({ it, labels, onMark, onAsk }: {
   const read = !!it.read_at
   const useful = !!it.useful_at
   const side = [
-    it.example && <Block key="ex" icon={<Lightbulb size={13} />} label="原文里的例子" color={C.warn as string}>{it.example}</Block>,
-    explore && it.bridge && <Block key="br" icon={<Compass size={13} />} label="和你的工作有什么关系" color={color}>{it.bridge}</Block>,
-    it.known && <Block key="kn" icon={<Footprints size={13} />} label="你已经会的" color={C.muted as string}>{it.known}</Block>,
-    legacy && it.next_step && <Block key="ns" icon={<Sparkles size={13} />} label="新的一步" color={color}>{it.next_step}</Block>,
-    it.try && <Block key="tr" icon={<FlaskConical size={13} />} label="动手试试（30 分钟内）" color={C.ok as string}>{it.try}</Block>,
+    it.example && <Block key="ex" icon={<Lightbulb size={13} />} label={L('原文里的例子', 'Example from the source')} color={C.warn as string}>{it.example}</Block>,
+    explore && it.bridge && <Block key="br" icon={<Compass size={13} />} label={L('和你的工作有什么关系', 'Why it matters for your work')} color={color}>{it.bridge}</Block>,
+    it.known && <Block key="kn" icon={<Footprints size={13} />} label={L('你已经会的', 'What you already know')} color={C.muted as string}>{it.known}</Block>,
+    legacy && it.next_step && <Block key="ns" icon={<Sparkles size={13} />} label={L('新的一步', 'The next step')} color={color}>{it.next_step}</Block>,
+    it.try && <Block key="tr" icon={<FlaskConical size={13} />} label={L('动手试试（30 分钟内）', 'Try it (under 30 min)')} color={C.ok as string}>{it.try}</Block>,
   ].filter(Boolean)
   return (
     <article style={{ ...card, display: 'grid', gap: 14, borderLeft: `4px solid ${color}`, padding: '20px 24px', opacity: read && !useful ? 0.92 : 1 }}>
       <header style={{ display: 'grid', gap: 6 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Pill color={color}>{explore ? <Telescope size={12} /> : <Target size={12} />}{explore ? '探索' : '本职'} · {labels[it.area]?.label || it.area}</Pill>
+          <Pill color={color}>{explore ? <Telescope size={12} /> : <Target size={12} />}{explore ? L('探索', 'Explore') : L('本职', 'Core')} · {labels[it.area]?.label || it.area}</Pill>
           {it.source && <span style={small}>{it.source}</span>}
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-            {useful && <Pill color={C.warn as string}><Star size={11} />有用</Pill>}
-            {read && <Pill color={C.ok as string}><Check size={11} />已读 {fmtTime(it.read_at)}</Pill>}
+            {useful && <Pill color={C.warn as string}><Star size={11} />{L('有用', 'Useful')}</Pill>}
+            {read && <Pill color={C.ok as string}><Check size={11} />{L('已读', 'Read')} {fmtTime(it.read_at)}</Pill>}
           </span>
         </div>
         <h3 style={{ margin: 0, color: C.strong, fontSize: 17, fontWeight: 680, lineHeight: 1.45 }}>{it.title}</h3>
@@ -153,7 +166,7 @@ function Card({ it, labels, onMark, onAsk }: {
         <div className={points.length && side.length ? 'zpd-body' : undefined} style={{ display: 'grid', gap: 14 }}>
           {points.length > 0 && (
             <div>
-              <div style={{ ...small, fontWeight: 600, marginBottom: 4 }}>对你是新的</div>
+              <div style={{ ...small, fontWeight: 600, marginBottom: 4 }}>{L('对你是新的', 'New to you')}</div>
               <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6, fontSize: 14, lineHeight: 1.65, color: C.strong }}>
                 {points.map((p, i) => <li key={i}>{p}</li>)}
               </ul>
@@ -173,7 +186,7 @@ function Card({ it, labels, onMark, onAsk }: {
           const m = MARKS[k]
           const on = k === 'read' ? read : useful
           return (
-            <Btn key={k} color={m.color as string} title={on ? `取消${m.label}` : m.hint} active={on}
+            <Btn key={k} color={m.color as string} title={on ? L(`取消${m.label}`, `Undo ${m.label}`) : m.hint} active={on}
               onClick={() => onMark(it.id, on ? m.off : m.on)}>
               {m.icon}{m.label}
             </Btn>
@@ -182,17 +195,17 @@ function Card({ it, labels, onMark, onAsk }: {
         {it.check && (
           <button type="button" onClick={() => setShowCheck((v) => !v)} aria-expanded={showCheck}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, background: 'transparent', padding: '0 4px', cursor: 'pointer', color: C.accent, fontSize: 13 }}>
-            <HelpCircle size={14} />{showCheck ? '收起自测题' : '看自测题'}
+            <HelpCircle size={14} />{showCheck ? L('收起自测题', 'Hide self-check') : L('看自测题', 'Self-check')}
           </button>
         )}
         <span style={{ marginLeft: 'auto', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
           <a href={it.link} target="_blank" rel="noreferrer"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: C.muted, fontSize: 12.5, textDecoration: 'none' }}>
-            <ExternalLink size={13} />原文（可选{it.read_min ? `，约 ${it.read_min} 分钟` : ''}）
+            <ExternalLink size={13} />{L(`原文（可选${it.read_min ? `，约 ${it.read_min} 分钟` : ''}）`, `Source (optional${it.read_min ? `, about ${it.read_min} min` : ''})`)}
           </a>
           <button type="button" onClick={() => onAsk(it)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${C.border}`, borderRadius: 9, height: 30, padding: '0 11px', background: 'transparent', cursor: 'pointer', color: C.accent, fontSize: 12.5 }}>
-            <MessageCircleQuestion size={14} />问这张卡
+            <MessageCircleQuestion size={14} />{L('问这张卡', 'Ask about this')}
           </button>
         </span>
       </footer>
@@ -203,19 +216,20 @@ function Card({ it, labels, onMark, onAsk }: {
 /* ---------- ZPD chat ---------- */
 function cardContext(it: Any): string {
   const lines = [
-    `关于 ZPD Daily 卡片「${it.title}」（${it.date || ''} ${it.kind === 'explore' ? '探索' : '本职'}，area: ${it.area}，topic_id: ${it.topic_id}）`,
-    it.takeaway && `结论：${it.takeaway}`,
+    L(`关于 ZPD Daily 卡片「${it.title}」（${it.date || ''} ${it.kind === 'explore' ? '探索' : '本职'}，area: ${it.area}，topic_id: ${it.topic_id}）`,
+      `About the ZPD Daily card "${it.title}" (${it.date || ''} ${it.kind === 'explore' ? 'explore' : 'core'}, area: ${it.area}, topic_id: ${it.topic_id})`),
+    it.takeaway && `${L('结论', 'Takeaway')}: ${it.takeaway}`,
     ...(Array.isArray(it.points) ? it.points.map((p: string) => `- ${p}`) : []),
-    it.example && `例子：${it.example}`,
-    it.bridge && `和工作的关系：${it.bridge}`,
-    `原文：${it.link}`,
+    it.example && `${L('例子', 'Example')}: ${it.example}`,
+    it.bridge && `${L('和工作的关系', 'Why it matters')}: ${it.bridge}`,
+    `${L('原文', 'Source')}: ${it.link}`,
   ]
   return lines.filter(Boolean).join('\n')
 }
 
 function askText(question: string, it: Any | null): string {
-  const head = `【ZPD Daily 提问】请按 ${APP_DIR}/scripts/CHAT_GUIDE.md 回答，深浅按 ${DATA_DIR}/profile.json 的画像。`
-  return [head, it ? cardContext(it) : '', `问题：${question}`].filter(Boolean).join('\n\n')
+  const head = L(`【ZPD Daily 提问】请按 ${APP_DIR}/scripts/CHAT_GUIDE.md 回答，深浅按 ${DATA_DIR}/profile.json 的画像。`, `[ZPD Daily question] Answer per ${APP_DIR}/scripts/CHAT_GUIDE.md, with depth set by the profile in ${DATA_DIR}/profile.json.`)
+  return [head, it ? cardContext(it) : '', `${L('问题', 'Question')}: ${question}`].filter(Boolean).join('\n\n')
 }
 
 /** Opens the one dedicated ZPD chat as a full dashboard chat. The first open also
@@ -228,7 +242,7 @@ function useZpdChat(api: any, stored: string, setupDone: boolean, notify: (m: st
     if (slotRef.current) return slotRef.current
     const res: Any = await api.post('/api/chat/slots', { name: CHAT_NAME, title: CHAT_TITLE, agent: 'kirocrew' })
     const key = res?.key || res?.slot_key || res?.name || res?.slot?.key || ''
-    if (!key) throw new Error('没有拿到会话 key')
+    if (!key) throw new Error(L('没有拿到会话 key', 'No chat key returned'))
     slotRef.current = key
     await api.post(CHAT_API, { slot: key }).catch(() => { /* remember only */ })
     return key
@@ -245,7 +259,7 @@ function useZpdChat(api: any, stored: string, setupDone: boolean, notify: (m: st
       }
       if (it) api.post(CHAT_API, { asked: `问这张卡：${it.title}`, status: 'opened', item_id: it.id || '' }).catch(() => { /* log only */ })
     } catch (e: any) {
-      notify(`打开学习对话失败：${String(e?.message || e)}`)
+      notify(`${L('打开学习对话失败', 'Could not open the learning chat')}: ${String(e?.message || e)}`)
     }
   }, [api, slot, setupDone, openChat, notify])
   return { open }
@@ -253,10 +267,10 @@ function useZpdChat(api: any, stored: string, setupDone: boolean, notify: (m: st
 
 function Tabs({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const tabs = [
-    { k: 'today', label: '今日', icon: <Sparkles size={14} /> },
-    { k: 'history', label: '历史', icon: <History size={14} /> },
-    { k: 'profile', label: '我的画像', icon: <Layers size={14} /> },
-    { k: 'settings', label: '设置', icon: <Settings size={14} /> },
+    { k: 'today', label: L('今日', 'Today'), icon: <Sparkles size={14} /> },
+    { k: 'history', label: L('历史', 'History'), icon: <History size={14} /> },
+    { k: 'profile', label: L('我的画像', 'My profile'), icon: <Layers size={14} /> },
+    { k: 'settings', label: L('设置', 'Settings'), icon: <Settings size={14} /> },
   ]
   return (
     <div role="tablist" style={{ display: 'inline-flex', gap: 4, padding: 4, borderRadius: 12, border: `1px solid ${C.border}` }}>
@@ -273,9 +287,9 @@ function Tabs({ value, onChange }: { value: string; onChange: (v: string) => voi
   )
 }
 
-const FILTERS = [
-  { k: 'all', label: '全部' }, { k: 'useful', label: '有用' }, { k: 'read', label: '已读' }, { k: 'unread', label: '未读' },
-] as const
+const FILTERS = () => [
+  { k: 'all', label: L('全部', 'All') }, { k: 'useful', label: L('有用', 'Useful') }, { k: 'read', label: L('已读', 'Read') }, { k: 'unread', label: L('未读', 'Unread') },
+]
 
 function HistoryRow({ h, labels, onMark, onAsk }: { h: Any; labels: Any; onMark: (id: string, kind: string) => void; onAsk: (it: Any) => void }) {
   const [open, setOpen] = useState(false)
@@ -289,8 +303,8 @@ function HistoryRow({ h, labels, onMark, onAsk }: { h: Any; labels: Any; onMark:
           {h.takeaway && <span style={{ ...small, display: 'block' }}>{h.takeaway}</span>}
         </span>
         <span style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center', marginLeft: 'auto' }}>
-          {h.useful_at && <Pill color={C.warn as string}><Star size={11} />有用</Pill>}
-          {h.read_at ? <Pill color={C.ok as string}><Check size={11} />已读 {fmtTime(h.read_at)}</Pill> : <span style={small}>未读</span>}
+          {h.useful_at && <Pill color={C.warn as string}><Star size={11} />{L('有用', 'Useful')}</Pill>}
+          {h.read_at ? <Pill color={C.ok as string}><Check size={11} />{L('已读', 'Read')} {fmtTime(h.read_at)}</Pill> : <span style={small}>{L('未读', 'Unread')}</span>}
           <ChevronDown size={15} color={C.muted as string} style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
         </span>
       </button>
@@ -301,7 +315,7 @@ function HistoryRow({ h, labels, onMark, onAsk }: { h: Any; labels: Any; onMark:
 
 function HistoryList({ items, labels, onMark, onAsk }: { items: Any[]; labels: Any; onMark: (id: string, kind: string) => void; onAsk: (it: Any) => void }) {
   const [f, setF] = useState<string>('all')
-  if (!items.length) return <p style={small}>还没有历史记录。</p>
+  if (!items.length) return <p style={small}>{L('还没有历史记录。', 'No history yet.')}</p>
   const keep = (h: Any) => f === 'all' || (f === 'useful' ? !!h.useful_at : f === 'read' ? !!h.read_at : !h.read_at)
   const shown = items.filter(keep)
   const days: Record<string, Any[]> = {}
@@ -311,15 +325,15 @@ function HistoryList({ items, labels, onMark, onAsk }: { items: Any[]; labels: A
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        {FILTERS.map((x) => (
+        {FILTERS().map((x) => (
           <Btn key={x.k} color={C.accent as string} title={x.label} active={f === x.k} onClick={() => setF(x.k)}>{x.label}</Btn>
         ))}
-        <span style={{ ...small, marginLeft: 'auto' }}>共 {items.length} 张，已读 {nRead}，有用 {nUseful}。点一行展开整张卡片。</span>
+        <span style={{ ...small, marginLeft: 'auto' }}>{L(`共 ${items.length} 张，已读 ${nRead}，有用 ${nUseful}。点一行展开整张卡片。`, `${items.length} cards, ${nRead} read, ${nUseful} useful. Click a row to open the full card.`)}</span>
       </div>
-      {!shown.length && <p style={small}>没有符合的卡片。</p>}
+      {!shown.length && <p style={small}>{L('没有符合的卡片。', 'No matching cards.')}</p>}
       {Object.entries(days).map(([day, list]) => (
         <section key={day} style={card}>
-          <h3 style={{ margin: '0 0 6px', fontSize: 14.5, color: C.strong }}>{dayLabel(day)}<span style={{ ...small, marginLeft: 8, fontWeight: 400 }}>{list.length} 张</span></h3>
+          <h3 style={{ margin: '0 0 6px', fontSize: 14.5, color: C.strong }}>{dayLabel(day)}<span style={{ ...small, marginLeft: 8, fontWeight: 400 }}>{L(`${list.length} 张`, `${list.length} cards`)}</span></h3>
           {list.map((h) => <HistoryRow key={h.id} h={h} labels={labels} onMark={onMark} onAsk={onAsk} />)}
         </section>
       ))}
@@ -332,7 +346,7 @@ function Band({ title, hint, color, items, labels }: { title: string; hint: stri
     <section style={{ ...card, borderTop: `3px solid ${color}` }}>
       <header style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
         <h3 style={{ margin: 0, fontSize: 15.5, color: C.strong }}>{title}</h3>
-        <span style={{ ...small, marginLeft: 'auto' }}>{items.length} 项</span>
+        <span style={{ ...small, marginLeft: 'auto' }}>{L(`${items.length} 项`, `${items.length} items`)}</span>
       </header>
       <p style={{ ...small, margin: '0 0 8px' }}>{hint}</p>
       {items.map((t) => (
@@ -340,7 +354,7 @@ function Band({ title, hint, color, items, labels }: { title: string; hint: stri
           <summary style={{ cursor: 'pointer', fontSize: 13.5, lineHeight: 1.55, color: C.text, listStyle: 'none' }}>
             {t.area && <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 99, marginRight: 8, background: AREA_COLOR[t.area] || C.muted }} title={labels[t.area]?.label} />}
             {t.topic}
-            {t.progress ? <span style={{ ...small, marginLeft: 6 }}>已懂 {t.progress} 次</span> : null}
+            {t.progress ? <span style={{ ...small, marginLeft: 6 }}>{L(`已读 ${t.progress} 次`, `read ${t.progress}×`)}</span> : null}
           </summary>
           <ul style={{ ...small, margin: '6px 0 0', paddingLeft: 18 }}>
             {(t.evidence || []).map((e: string, i: number) => <li key={i}>{e}</li>)}
@@ -353,22 +367,23 @@ function Band({ title, hint, color, items, labels }: { title: string; hint: stri
 
 /* ---------- settings ---------- */
 const LEVELS = [
-  { n: 0, label: '完全利用', explore: 0, fresh: 0 },
-  { n: 1, label: '以利用为主', explore: 1 / 3, fresh: 0 },
-  { n: 2, label: '利用多于探索', explore: 1 / 3, fresh: 1 / 3 },
-  { n: 3, label: '探索多于利用', explore: 2 / 3, fresh: 2 / 3 },
-  { n: 4, label: '以探索为主', explore: 2 / 3, fresh: 1 },
-  { n: 5, label: '完全探索', explore: 1, fresh: 1 },
+  { n: 0, get label() { return L('完全利用', 'Pure exploit') }, explore: 0, fresh: 0 },
+  { n: 1, get label() { return L('以利用为主', 'Mostly exploit') }, explore: 1 / 3, fresh: 0 },
+  { n: 2, get label() { return L('利用多于探索', 'Lean exploit') }, explore: 1 / 3, fresh: 1 / 3 },
+  { n: 3, get label() { return L('探索多于利用', 'Lean explore') }, explore: 2 / 3, fresh: 2 / 3 },
+  { n: 4, get label() { return L('以探索为主', 'Mostly explore') }, explore: 2 / 3, fresh: 1 },
+  { n: 5, get label() { return L('完全探索', 'Pure explore') }, explore: 1, fresh: 1 },
 ]
 // same rounding as refresh.py, so the page says exactly what commit will accept
 const share = (f: number, n: number) => Math.floor(f * n + 0.5)
 function levelHint(level: number, n: number): string {
   const l = LEVELS[level]
   const e = share(l.explore, n), z = n - e, f = share(l.fresh, n)
-  return `每批 ${n} 张：本职 ${z} 张、探索 ${e} 张${f ? `，至少 ${f} 张是画像里没有的新主题` : '，接着讲你正在学和标了「有用」的主题'}`
+  return L(`每批 ${n} 张：本职 ${z} 张、探索 ${e} 张${f ? `，至少 ${f} 张是画像里没有的新主题` : '，接着讲你正在学和标了「有用」的主题'}`,
+    `${n} per batch: ${z} core, ${e} explore${f ? `, at least ${f} on topics new to your profile` : ', continuing what you are learning and marked useful'}`)
 }
 const DAYS = [
-  ['mon', '一'], ['tue', '二'], ['wed', '三'], ['thu', '四'], ['fri', '五'], ['sat', '六'], ['sun', '日'],
+  ['mon', '一', 'Mo'], ['tue', '二', 'Tu'], ['wed', '三', 'We'], ['thu', '四', 'Th'], ['fri', '五', 'Fr'], ['sat', '六', 'Sa'], ['sun', '日', 'Su'],
 ] as const
 const CRON_DOW: Record<string, string> = { mon: 'MON', tue: 'TUE', wed: 'WED', thu: 'THU', fri: 'FRI', sat: 'SAT', sun: 'SUN' }
 function cronExpr(days: string[], time: string): string {
@@ -411,7 +426,7 @@ function useCronJob(api: any) {
     return () => clearInterval(t)
   }, [running, reload])
   const run = useCallback(async (onDone?: () => void) => {
-    if (!job) throw new Error(err || '没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。')
+    if (!job) throw new Error(err || L('没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。', "This app's scheduled job was not found. Approve the new permissions on the app's detail page, then try again."))
     setStarting(true)
     try {
       await api.post(`${CRONS}/${encodeURIComponent(job.id)}/run`, {})
@@ -444,6 +459,7 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   const sc = settings?.schedule || {}
   const [level, setLevel] = useState<number>(settings?.explore_level ?? 3)
   const [cards, setCards] = useState<number>(settings?.cards ?? 3)
+  const [lang, setLang] = useState<string>(settings?.language || 'auto')
   const [days, setDays] = useState<string[]>(sc.days || DAYS.map(([d]) => d))
   const [time, setTime] = useState<string>(sc.time || '07:00')
   const [name, setName] = useState<string>(settings?.name || '')
@@ -459,11 +475,11 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
     setBusy(what)
     try {
       const r: Any = await api.post(SETTINGS_API, body)
-      if (r && r.ok === false) throw new Error(r.error || '保存失败')
+      if (r && r.ok === false) throw new Error(r.error || L('保存失败', 'Save failed'))
       onSaved()
       return true
     } catch (e: any) {
-      notify(`保存失败：${String(e?.message || e)}`)
+      notify(`${L('保存失败', 'Save failed')}: ${String(e?.message || e)}`)
       return false
     } finally {
       setBusy('')
@@ -471,24 +487,28 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   }
   const saveLevel = async (n: number) => {
     setLevel(n)
-    if (await save('level', { explore_level: n })) notify(`探索档位改为 ${n}：${LEVELS[n].label}。下一次推荐开始生效。`)
+    if (await save('level', { explore_level: n })) notify(L(`探索档位改为 ${n}：${LEVELS[n].label}。下一次推荐开始生效。`, `Exploration set to ${n}: ${LEVELS[n].label}. Applies from the next batch.`))
+  }
+  const saveLang = async (v: string) => {
+    setLang(v)
+    await save('lang', { language: v })
   }
   const saveCards = async (n: number) => {
     setCards(n)
-    if (await save('cards', { cards: n })) notify(`每批改为 ${n} 张。下一批开始生效。`)
+    if (await save('cards', { cards: n })) notify(L(`每批改为 ${n} 张。下一批开始生效。`, `${n} cards per batch from the next batch.`))
   }
   const saveSchedule = async () => {
-    if (!days.length) { notify('至少选一天'); return }
+    if (!days.length) { notify(L('至少选一天', 'Pick at least one day')); return }
     setBusy('schedule')
     const tz = browserTz()
     try {
-      if (!cron.job) throw new Error('没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。')
+      if (!cron.job) throw new Error(L('没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。', "This app's scheduled job was not found. Approve the new permissions on the app's detail page, then try again."))
       await api.patch(`${CRONS}/${encodeURIComponent(cron.job.id)}`, { cron: cronExpr(days, time), timezone: tz })
       await save('schedule', { schedule: { days, time, timezone: tz, job_id: cron.job.id } })
       await cron.reload()
-      notify('定时已更新')
+      notify(L('定时已更新', 'Schedule updated'))
     } catch (e: any) {
-      notify(`定时更新失败：${String(e?.message || e)}`)
+      notify(`${L('定时更新失败', 'Schedule update failed')}: ${String(e?.message || e)}`)
     } finally {
       setBusy('')
     }
@@ -496,9 +516,9 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   const runNow = async () => {
     try {
       await cron.run(onSaved)
-      notify('已开始生成，完成后新卡片会出现在「今日」')
+      notify(L('已开始生成，完成后新卡片会出现在「今日」', 'Generating. New cards will appear in Today when done.'))
     } catch (e: any) {
-      notify(`启动失败：${String(e?.message || e)}`)
+      notify(`${L('启动失败', 'Could not start')}: ${String(e?.message || e)}`)
     }
   }
   const saveProfile = async () => {
@@ -507,13 +527,13 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
       const key = (label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `area${i + 1}`).slice(0, 24)
       return { key, label: label.trim(), keywords: split(kw) }
     })
-    if (await save('profile', { name, role, curious, style, notes_dir: notesDir, search_terms: split(terms), areas: parsed })) notify('已保存。画像会在下一次定时运行时按这些信息更新。')
+    if (await save('profile', { name, role, curious, style, notes_dir: notesDir, search_terms: split(terms), areas: parsed })) notify(L('已保存。画像会在下一次定时运行时按这些信息更新。', 'Saved. Your profile will be updated from this on the next run.'))
   }
   const next = cron.job?.next_run_ts ? fmtTime(new Date(cron.job.next_run_ts * 1000).toISOString()) : ''
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      <Section icon={<Telescope size={16} />} title="探索与利用" hint="像强化学习一样：利用是接着讲你在学的，探索是带你去没去过的地方。">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }} role="radiogroup" aria-label="探索档位">
+      <Section icon={<Telescope size={16} />} title={L('探索与利用', 'Explore vs. exploit')} hint={L('像强化学习一样：利用是接着讲你在学的，探索是带你去没去过的地方。', 'As in reinforcement learning: exploit builds on what you are learning; explore takes you somewhere new.')}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }} role="radiogroup" aria-label={L('探索档位', 'Exploration level')}>
           {LEVELS.map((l) => {
             const on = l.n === level
             return (
@@ -528,12 +548,25 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
             )
           })}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', ...small }}><span>← 利用（exploitation）</span><span>探索（exploration）→</span></div>
-        <p style={{ margin: 0, fontSize: 14, color: C.strong }}>当前 {level} 档：{levelHint(level, cards)}。默认 3 档。</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', ...small }}><span>{L('← 利用（exploitation）', '← Exploitation')}</span><span>{L('探索（exploration）→', 'Exploration →')}</span></div>
+        <p style={{ margin: 0, fontSize: 14, color: C.strong }}>{L(`当前 ${level} 档：${levelHint(level, cards)}。默认 3 档。`, `Level ${level}: ${levelHint(level, cards)}. Default is 3.`)}</p>
       </Section>
 
-      <Section icon={<Layers size={16} />} title="每批几张" hint="定时推送和「再来一批」都按这个数生成。默认 3 张。">
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label="每批条数">
+      <Section icon={<Settings size={16} />} title={L('语言', 'Language')} hint={L('界面语言。「自动」跟随 Kiro Crew 的界面语言。卡片和学习对话的语言按「关于你」里的表达偏好。', 'App language. Auto follows the Kiro Crew UI language. Cards and the chat follow the writing style under About you.')}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('语言', 'Language')}>
+          {[['auto', L('自动', 'Auto')], ['zh', '中文'], ['en', 'English']].map(([v, label]) => {
+            const on = v === lang
+            return (
+              <button key={v} type="button" role="radio" aria-checked={on} onClick={() => saveLang(v)} disabled={!!busy}
+                style={{ height: 34, padding: '0 14px', borderRadius: 10, cursor: 'pointer', fontSize: 13.5, fontWeight: on ? 650 : 500,
+                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{label}</button>
+            )
+          })}
+        </div>
+      </Section>
+
+      <Section icon={<Layers size={16} />} title={L('每批几张', 'Cards per batch')} hint={L('定时推送和「再来一批」都按这个数生成。默认 3 张。', 'Used by scheduled runs and More. Default is 3.')}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('每批条数', 'Cards per batch')}>
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
             const on = n === cards
             return (
@@ -543,45 +576,46 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
             )
           })}
         </div>
-        <p style={{ ...small, margin: 0 }}>张数越多，每次生成越久。一批 5 张以上通常要 10 分钟以上。</p>
+        <p style={{ ...small, margin: 0 }}>{L('张数越多，每次生成越久。一批 5 张以上通常要 10 分钟以上。', 'More cards take longer. 5 or more usually take over 10 minutes.')}</p>
       </Section>
 
-      <Section icon={<CalendarClock size={16} />} title="什么时候推送" hint={next ? `下次运行：${next}` : cron.job ? '' : cron.err ? `读不到定时任务：${cron.err}` : '正在读取定时任务…'}>
+      <Section icon={<CalendarClock size={16} />} title={L('什么时候推送', 'When to deliver')} hint={next ? `${L('下次运行', 'Next run')}: ${next}` : cron.job ? '' : cron.err ? `${L('读不到定时任务', 'Cannot read the scheduled job')}: ${cron.err}` : L('正在读取定时任务…', 'Reading the scheduled job…')}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ ...small, marginRight: 4 }}>每周</span>
-          {DAYS.map(([d, zh]) => {
+          <span style={{ ...small, marginRight: 4 }}>{L('每周', 'Every')}</span>
+          {DAYS.map(([d, zh, en]) => {
             const on = days.includes(d)
             return (
               <button key={d} type="button" aria-pressed={on} onClick={() => setDays(on ? days.filter((x) => x !== d) : [...days, d])}
                 style={{ width: 36, height: 32, borderRadius: 9, cursor: 'pointer', fontSize: 13.5, fontWeight: on ? 650 : 500,
-                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{zh}</button>
+                  border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{L(zh, en)}</button>
             )
           })}
-          <Btn color={C.muted as string} title="每天" onClick={() => setDays(DAYS.map(([d]) => d))}>每天</Btn>
-          <Btn color={C.muted as string} title="工作日" onClick={() => setDays(['mon', 'tue', 'wed', 'thu', 'fri'])}>工作日</Btn>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="时间"
+          <Btn color={C.muted as string} title={L('每天', 'Daily')} onClick={() => setDays(DAYS.map(([d]) => d))}>{L('每天', 'Daily')}</Btn>
+          <Btn color={C.muted as string} title={L('工作日', 'Weekdays')} onClick={() => setDays(['mon', 'tue', 'wed', 'thu', 'fri'])}>{L('工作日', 'Weekdays')}</Btn>
+          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={L('时间', 'Time')}
             style={{ ...input, width: 120, marginLeft: 8 }} />
           <span style={small}>{browserTz()}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Btn color={C.accent as string} title="保存定时" onClick={saveSchedule} active={busy === 'schedule'}><Save size={14} />保存定时</Btn>
-          <Btn color={C.ok as string} title="现在就生成一次" onClick={runNow} active={cron.running}>{cron.running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Play size={14} />}{cron.running ? '正在生成…' : '现在生成一次'}</Btn>
+          <Btn color={C.accent as string} title={L('保存定时', 'Save schedule')} onClick={saveSchedule} active={busy === 'schedule'}><Save size={14} />{L('保存定时', 'Save schedule')}</Btn>
+          <Btn color={C.ok as string} title={L('现在就生成一次', 'Generate now')} onClick={runNow} active={cron.running}>{cron.running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Play size={14} />}{cron.running ? L('正在生成…', 'Generating…') : L('现在生成一次', 'Generate now')}</Btn>
         </div>
       </Section>
 
-      <Section icon={<Layers size={16} />} title="关于你" hint={`第一次使用要填工作和领域。之后定时 agent 会按你的阅读记录、学习对话和 Kiro Crew 历史自动更新这里，改动记在「我的画像」的更新记录里。${settings?.agent_edited_at ? `上次由 agent 更新：${fmtTime(settings.agent_edited_at)}。` : ''}你手动改过的字段，agent 14 天内不动。`}>
+      <Section icon={<Layers size={16} />} title={L('关于你', 'About you')} hint={L(`都可以不填：定时 agent 每次运行都会按 Kiro Crew 的 memory、过往对话、你的阅读记录和学习对话自动更新这里，改动记在「我的画像」的更新记录里。${settings?.agent_edited_at ? `上次由 agent 更新：${fmtTime(settings.agent_edited_at)}。` : ''}你手动改过的字段，agent 14 天内不动。`,
+          `All optional: on every run the agent updates this from your Kiro Crew memory, past chats, reading history and the learning chat; each change is logged under My profile.${settings?.agent_edited_at ? ` Last updated by the agent: ${fmtTime(settings.agent_edited_at)}.` : ''} Fields you edit by hand are left alone for 14 days.`)}>
         <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))' }}>
-          <label style={{ display: 'grid', gap: 4, ...small }}>称呼<input style={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：Chen" /></label>
-          <label style={{ display: 'grid', gap: 4, ...small }}>你的笔记或周报目录（可选，本机路径）<input style={input} value={notesDir} onChange={(e) => setNotesDir(e.target.value)} placeholder="例如：~/notes/weekly" /></label>
+          <label style={{ display: 'grid', gap: 4, ...small }}>{L('称呼', 'Name')}<input style={input} value={name} onChange={(e) => setName(e.target.value)} placeholder={L('例如：小林', 'e.g. Alex')} /></label>
+          <label style={{ display: 'grid', gap: 4, ...small }}>{L('你的笔记或周报目录（可选，本机路径）', 'Notes or weekly-report folder (optional, local path)')}<input style={input} value={notesDir} onChange={(e) => setNotesDir(e.target.value)} placeholder={L('例如：~/notes/weekly', 'e.g. ~/notes/weekly')} /></label>
         </div>
-        <label style={{ display: 'grid', gap: 4, ...small }}>你的工作（一两句）<textarea style={input} rows={2} value={role} onChange={(e) => setRole(e.target.value)} placeholder="例如：后端工程师，负责支付系统，最近在做服务拆分" /></label>
-        <label style={{ display: 'grid', gap: 4, ...small }}>表达偏好（可选，卡片和学习对话都按这个写；留空时 agent 按你平时的说法总结）<input style={input} value={style} onChange={(e) => setStyle(e.target.value)} placeholder="例如：中文，技术词保留英文，句子短" /></label>
-        <label style={{ display: 'grid', gap: 4, ...small }}>本职领域（一行一个，格式「名称：关键词，关键词」）<textarea style={input} rows={4} value={areas} onChange={(e) => setAreas(e.target.value)} placeholder={'支付系统：payment，清结算，对账\n微服务：service mesh，gRPC，拆分'} /></label>
+        <label style={{ display: 'grid', gap: 4, ...small }}>{L('你的工作（一两句）', 'Your work (a sentence or two)')}<textarea style={input} rows={2} value={role} onChange={(e) => setRole(e.target.value)} placeholder={L('例如：后端工程师，负责支付系统，最近在做服务拆分', 'e.g. Backend engineer on a payments system, splitting it into services')} /></label>
+        <label style={{ display: 'grid', gap: 4, ...small }}>{L('表达偏好（卡片和学习对话都按这个写；留空时 agent 按你平时的说法总结）', 'Writing style (cards and the chat follow it; left empty, the agent infers it from how you write)')}<input style={input} value={style} onChange={(e) => setStyle(e.target.value)} placeholder={L('例如：中文，技术词保留英文，句子短', 'e.g. English, plain words, short sentences')} /></label>
+        <label style={{ display: 'grid', gap: 4, ...small }}>{L('本职领域（一行一个，格式「名称：关键词，关键词」）', 'Work areas (one per line, "Name: keyword, keyword")')}<textarea style={input} rows={4} value={areas} onChange={(e) => setAreas(e.target.value)} placeholder={L('支付系统：payment，清结算，对账\n微服务：service mesh，gRPC，拆分', 'Payments: payment, settlement, reconciliation\nMicroservices: service mesh, gRPC')} /></label>
         <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))' }}>
-          <label style={{ display: 'grid', gap: 4, ...small }}>想去的方向（可选）<input style={input} value={curious} onChange={(e) => setCurious(e.target.value)} placeholder="例如：认知科学、组织设计、经济学" /></label>
-          <label style={{ display: 'grid', gap: 4, ...small }}>新闻搜索词（逗号分隔）<input style={input} value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="例如：OpenAI，Kubernetes" /></label>
+          <label style={{ display: 'grid', gap: 4, ...small }}>{L('想去的方向', 'Where you want to go')}<input style={input} value={curious} onChange={(e) => setCurious(e.target.value)} placeholder={L('例如：认知科学、组织设计、经济学', 'e.g. cognitive science, org design, economics')} /></label>
+          <label style={{ display: 'grid', gap: 4, ...small }}>{L('新闻搜索词（逗号分隔）', 'News search terms (comma-separated)')}<input style={input} value={terms} onChange={(e) => setTerms(e.target.value)} placeholder={L('例如：OpenAI，Kubernetes', 'e.g. OpenAI, Kubernetes')} /></label>
         </div>
-        <div><Btn color={C.accent as string} title="保存" onClick={saveProfile} active={busy === 'profile'}><Save size={14} />保存</Btn></div>
+        <div><Btn color={C.accent as string} title={L('保存', 'Save')} onClick={saveProfile} active={busy === 'profile'}><Save size={14} />{L('保存', 'Save')}</Btn></div>
       </Section>
     </div>
   )
@@ -592,15 +626,15 @@ function ProfileLog({ log }: { log: Any[] }) {
     <section style={card}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <ScrollText size={15} color={C.accent as string} />
-        <h3 style={{ margin: 0, fontSize: 15.5, color: C.strong }}>画像更新记录</h3>
-        <span style={{ ...small, marginLeft: 'auto' }}>每天 07:00 由定时 agent 按阅读记录、学习对话和周报更新</span>
+        <h3 style={{ margin: 0, fontSize: 15.5, color: C.strong }}>{L('画像更新记录', 'Profile updates')}</h3>
+        <span style={{ ...small, marginLeft: 'auto' }}>{L('每次定时运行时，agent 按 Kiro Crew 历史、阅读记录和学习对话更新', 'Updated by the agent on each run, from your Kiro Crew history, reading and the chat')}</span>
       </header>
-      {!log.length && <p style={{ ...small, margin: 0 }}>还没有更新记录。明天 07:00 的定时任务会写下第一条。</p>}
+      {!log.length && <p style={{ ...small, margin: 0 }}>{L('还没有更新记录。下一次运行会写下第一条。', 'No updates yet. The next run will write the first one.')}</p>}
       {log.map((g, i) => (
         <details key={i} open={i === 0} style={{ padding: '8px 0', borderTop: `1px solid ${C.border}` }}>
           <summary style={{ cursor: 'pointer', fontSize: 13.5, lineHeight: 1.55, color: C.text, listStyle: 'none' }}>
             <span style={{ ...small, marginRight: 8 }}>{fmtTime(g.at)}</span>{g.summary}
-            <span style={{ ...small, marginLeft: 6 }}>{(g.changes || []).length} 处变化</span>
+            <span style={{ ...small, marginLeft: 6 }}>{L(`${(g.changes || []).length} 处变化`, `${(g.changes || []).length} changes`)}</span>
           </summary>
           {(g.changes || []).length > 0 && (
             <ul style={{ ...small, margin: '6px 0 0', paddingLeft: 18 }}>
@@ -614,24 +648,24 @@ function ProfileLog({ log }: { log: Any[] }) {
 }
 
 function Profile({ p, log, level }: { p: Any; log: Any[]; level: number }) {
-  if (!p) return <p style={small}>画像还没有生成。</p>
+  if (!p) return <p style={small}>{L('画像还没有生成。点「再来一批」，agent 会从 Kiro Crew 的历史自动建立。', 'No profile yet. Press More and the agent builds it from your Kiro Crew history.')}</p>
   const labels = p.areas || {}
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <div style={{ ...card, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ ...small, marginRight: 4 }}>探索档位</span>
+        <span style={{ ...small, marginRight: 4 }}>{L('探索档位', 'Exploration')}</span>
         <Pill color={C.accent as string}><Telescope size={12} />{level} / 5 · {LEVELS[level]?.label}</Pill>
-        <span style={{ ...small, marginRight: 12 }}>（在「设置」里调）</span>
-        <span style={{ ...small, marginRight: 4 }}>领域</span>
+        <span style={{ ...small, marginRight: 12 }}>{L('（在「设置」里调）', '(change it in Settings)')}</span>
+        <span style={{ ...small, marginRight: 4 }}>{L('领域', 'Areas')}</span>
         {Object.entries(labels).map(([k, a]: [string, any]) => (
-          <Pill key={k} color={AREA_COLOR[k] || (C.muted as string)}>{a.explore ? '探索 · ' : ''}{a.label}</Pill>
+          <Pill key={k} color={AREA_COLOR[k] || (C.muted as string)}>{a.explore ? L('探索 · ', 'Explore · ') : ''}{a.label}</Pill>
         ))}
       </div>
       <ProfileLog log={log} />
       <div style={{ display: 'grid', gap: 14, alignItems: 'start', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}>
-        <Band title="已掌握" hint="做得好的事。卡片从这里搭桥，不再推。" color={C.ok as string} items={p.mastered || []} labels={labels} />
-        <Band title="正在学" hint="最近在问、刚开始做的事。每日卡片主要从这里出。" color={C.accent as string} items={p.learning || []} labels={labels} />
-        <Band title="太远" hint="眼下用不上，暂时不推。" color={C.muted as string} items={p.far || []} labels={labels} />
+        <Band title={L('已掌握', 'Mastered')} hint={L('做得好的事。卡片从这里搭桥，不再推。', 'What you do well. Cards build from here and do not repeat it.')} color={C.ok as string} items={p.mastered || []} labels={labels} />
+        <Band title={L('正在学', 'Learning')} hint={L('最近在问、刚开始做的事。利用卡片主要从这里出。', 'What you are asking about or starting. Exploit cards come from here.')} color={C.accent as string} items={p.learning || []} labels={labels} />
+        <Band title={L('太远', 'Too far')} hint={L('眼下用不上，暂时不推。', 'Not useful yet; skipped for now.')} color={C.muted as string} items={p.far || []} labels={labels} />
       </div>
     </div>
   )
@@ -640,6 +674,7 @@ function Profile({ p, log, level }: { p: Any; log: Any[]; level: number }) {
 export default function ZpdDaily() {
   const api = useAppApi()
   const info = useAppInfo() as Any
+  try { (SDK as any).useLanguageGeneration?.() } catch { /* older host */ }
   const [tab, setTab] = useState('today')
   const [data, setData] = useState<Any | null>(null)
   const [error, setError] = useState('')
@@ -652,6 +687,7 @@ export default function ZpdDaily() {
     try {
       const d = await api.get(API) as Any
       APP_DIR = d?.paths?.app_root || APP_DIR
+      LANG = d?.settings?.language === 'zh' || d?.settings?.language === 'en' ? d.settings.language : hostLang()
       DATA_DIR = d?.paths?.data_dir || DATA_DIR
       setData(d)
       setError('')
@@ -665,11 +701,11 @@ export default function ZpdDaily() {
   const mark = useCallback(async (id: string, kind: string, prev?: string | null) => {
     try {
       const res: Any = await api.post(FB_API, { item_id: id, kind })
-      if (res && res.ok === false) throw new Error(res.error || '记录失败')
+      if (res && res.ok === false) throw new Error(res.error || L('记录失败', 'Could not save'))
       const undo: Record<string, string> = { read: 'unread', unread: 'read', useful: 'unuseful', unuseful: 'useful' }
-      setToast({ msg: TOAST[kind] || '已记录', undo: prev === undefined ? () => mark(id, undo[kind], '') : undefined })
+      setToast({ msg: TOAST(kind) || L('已记录', 'Saved'), undo: prev === undefined ? () => mark(id, undo[kind], '') : undefined })
     } catch (e: any) {
-      setToast({ msg: `记录失败：${String(e?.message || e)}` })
+      setToast({ msg: `${L('记录失败', 'Could not save')}: ${String(e?.message || e)}` })
     }
     load()
   }, [api, load])
@@ -693,10 +729,10 @@ export default function ZpdDaily() {
   const labels = profile?.areas || {}
   const more = async () => {
     try {
-      await cron.run(() => { load(); setToast({ msg: '新的一批到了' }) })
-      setToast({ msg: '正在生成新的一批，通常要几分钟。完成后会自动显示。' })
+      await cron.run(() => { load(); setToast({ msg: L('新的一批到了', 'New cards are here') }) })
+      setToast({ msg: L('正在生成新的一批，通常要几分钟。完成后会自动显示。', 'Generating a new batch. This usually takes a few minutes; it shows up when done.') })
     } catch (e: any) {
-      setToast({ msg: `启动失败：${String(e?.message || e)}` })
+      setToast({ msg: `${L('启动失败', 'Could not start')}: ${String(e?.message || e)}` })
     }
   }
   const nRead = items.filter((i) => i.read_at).length
@@ -714,29 +750,30 @@ export default function ZpdDaily() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <GraduationCap size={20} color="#30a46c" />
             <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.strong }}>ZPD Daily</h1>
-            <span style={small}>{today ? `${dayLabel(today.date)}${today.batch > 1 ? ` 第 ${today.batch} 批` : ''} · 更新于 ${fmtTime(today.generated_at)}` : ''}{cron.job?.next_run_ts ? ` · 下次定时 ${fmtTime(new Date(cron.job.next_run_ts * 1000).toISOString())}` : ''}</span>
+            <span style={small}>{today ? `${dayLabel(today.date)}${today.batch > 1 ? L(` 第 ${today.batch} 批`, ` batch ${today.batch}`) : ''} · ${L('更新于', 'updated')} ${fmtTime(today.generated_at)}` : ''}{cron.job?.next_run_ts ? `${today ? ' · ' : ''}${L('下次定时', 'next run')} ${fmtTime(new Date(cron.job.next_run_ts * 1000).toISOString())}` : ''}</span>
             <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-              <Btn onClick={more} color={C.ok as string} title="再生成一批新卡片" active={cron.running}>
-                {cron.running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Sparkles size={14} />}{cron.running ? '生成中…' : '再来一批'}
+              <Btn onClick={more} color={C.ok as string} title={L('再生成一批新卡片', 'Generate a new batch')} active={cron.running}>
+                {cron.running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Sparkles size={14} />}{cron.running ? L('生成中…', 'Generating…') : L('再来一批', 'More')}
               </Btn>
-              <Btn onClick={() => chat.open(null)} color={C.accent as string} title="打开 ZPD 学习对话">
-                <MessagesSquare size={14} />提问
+              <Btn onClick={() => chat.open(null)} color={C.accent as string} title={L('打开 ZPD 学习对话', 'Open the ZPD learning chat')}>
+                <MessagesSquare size={14} />{L('提问', 'Ask')}
               </Btn>
-              <Btn onClick={load} color={C.accent as string} title="重新读取">
-                <RefreshCw size={14} style={{ animation: busy ? 'spin 1s linear infinite' : undefined }} />重新读取
+              <Btn onClick={load} color={C.accent as string} title={L('重新读取', 'Reload')}>
+                <RefreshCw size={14} style={{ animation: busy ? 'spin 1s linear infinite' : undefined }} />{L('重新读取', 'Reload')}
               </Btn>
             </span>
           </div>
           <p style={{ margin: '10px 0 0', fontSize: 14.5, lineHeight: 1.7, color: C.strong }}>
-            每批 {data?.settings?.cards ?? 3} 张卡片，直接写出原文里对你是新的部分，不用打开原文也能读完。读完点「已读」，觉得有用点「有用」，以后会多推这一类；看完还想要，点「再来一批」。
-            {items.length > 0 && ` 今天 ${items.length} 张（探索 ${nExplore} 张），已读 ${nRead} 张，有用 ${nUseful} 张。`}
+            {L(`每批 ${data?.settings?.cards ?? 3} 张卡片，直接写出原文里对你是新的部分，不用打开原文也能读完。读完点「已读」，觉得有用点「有用」，以后会多推这一类；看完还想要，点「再来一批」。`,
+              `${data?.settings?.cards ?? 3} cards per batch, each telling you what in the source is new to you, so you do not need to open it. Mark Read when done and Useful for more like it; want more now, press More.`)}
+            {items.length > 0 && L(` 今天 ${items.length} 张（探索 ${nExplore} 张），已读 ${nRead} 张，有用 ${nUseful} 张。`, ` Today: ${items.length} cards (${nExplore} explore), ${nRead} read, ${nUseful} useful.`)}
           </p>
           {today?.note && <p style={{ ...small, margin: '6px 0 0' }}>{today.note}</p>}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <Tabs value={tab} onChange={setTab} />
-          {error && <Pill color={C.danger as string}>读取失败：{error}</Pill>}
+          {error && <Pill color={C.danger as string}>{L('读取失败', 'Load failed')}: {error}</Pill>}
         </div>
 
         {tab === 'today' && (items.length ? (
@@ -744,23 +781,26 @@ export default function ZpdDaily() {
             {items.map((it) => <Card key={it.id} it={it} labels={labels} onAsk={ask} onMark={(id, kind) => mark(id, kind)} />)}
             <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', justifyContent: 'center', textAlign: 'center', padding: '22px 24px', borderStyle: 'dashed' }}>
               <span style={{ fontSize: 14, color: C.strong }}>
-                {nRead >= items.length ? '这一批都读完了。' : `这一批还有 ${items.length - nRead} 张没读。`}
-                {today?.batch > 1 ? ` 今天第 ${today.batch} 批。` : ''}
+                {nRead >= items.length ? L('这一批都读完了。', 'All read in this batch.') : L(`这一批还有 ${items.length - nRead} 张没读。`, `${items.length - nRead} left to read in this batch.`)}
+                {today?.batch > 1 ? L(` 今天第 ${today.batch} 批。`, ` Batch ${today.batch} today.`) : ''}
               </span>
-              <Btn color={C.accent as string} title="按当前画像、探索档位和每批条数再生成一批" onClick={more} active={cron.running}>
+              <Btn color={C.accent as string} title={L('按当前画像、探索档位和每批条数再生成一批', 'Generate another batch with your current profile and settings')} onClick={more} active={cron.running}>
                 {cron.running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <RefreshCw size={14} />}
-                {cron.running ? '正在生成新的一批…' : '再来一批'}
+                {cron.running ? L('正在生成新的一批…', 'Generating a new batch…') : L('再来一批', 'More')}
               </Btn>
-              <span style={small}>当前探索档位 {data?.settings?.explore_level ?? 3}/5，每批 {data?.settings?.cards ?? 3} 张，前面几批会留在「历史」里。</span>
+              <span style={small}>{L(`当前探索档位 ${data?.settings?.explore_level ?? 3}/5，每批 ${data?.settings?.cards ?? 3} 张，前面几批会留在「历史」里。`, `Exploration ${data?.settings?.explore_level ?? 3}/5, ${data?.settings?.cards ?? 3} per batch. Earlier batches stay in History.`)}</span>
             </div>
           </div>
-        ) : !data ? <p style={small}>读取中…</p> : !profile ? (
+        ) : !data ? <p style={small}>{L('读取中…', 'Loading…')}</p> : !profile ? (
           <div style={{ ...card, display: 'grid', gap: 10 }}>
-            <h3 style={{ margin: 0, fontSize: 16, color: C.strong }}>第一次使用</h3>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: C.strong }}>先在「设置」里写下你的工作和本职领域，选好推送时间和探索档位，再点「现在生成一次」。定时 agent 会据此建立你的学习画像，并给出第一批卡片。</p>
-            <div><Btn color={C.accent as string} title="去设置" onClick={() => setTab('settings')}><Settings size={14} />去设置</Btn></div>
+            <h3 style={{ margin: 0, fontSize: 16, color: C.strong }}>{L('第一次使用', 'Getting started')}</h3>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: C.strong }}>{L('不用先填任何东西。点下面的按钮，agent 会从 Kiro Crew 的 memory 和过往对话建立你的学习画像，再给出第一批卡片，通常要几分钟。以后每次运行都会自动更新画像。推送时间和探索档位可以在「设置」里改。', 'Nothing to fill in first. Press the button and the agent builds your learner profile from your Kiro Crew memory and past chats, then delivers your first batch; this usually takes a few minutes. Every later run keeps the profile up to date. Change the schedule and exploration level in Settings.')}</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Btn color={C.ok as string} title={L('生成第一批', 'Generate the first batch')} onClick={more} active={cron.running}>{cron.running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Sparkles size={14} />}{cron.running ? L('正在生成…', 'Generating…') : L('生成第一批', 'Generate the first batch')}</Btn>
+              <Btn color={C.accent as string} title={L('去设置', 'Open Settings')} onClick={() => setTab('settings')}><Settings size={14} />{L('去设置', 'Open Settings')}</Btn>
+            </div>
           </div>
-        ) : <p style={small}>今天的卡片还没有生成。可以等下一次定时运行，或在「设置」里点「现在生成一次」。</p>)}
+        ) : <p style={small}>{L('今天的卡片还没有生成。可以等下一次定时运行，或点上面的「再来一批」。', 'No cards yet today. Wait for the next run, or press More above.')}</p>)}
         {tab === 'history' && <HistoryList items={data?.history || []} labels={labels} onAsk={ask} onMark={(id, kind) => mark(id, kind)} />}
         {tab === 'profile' && <Profile p={profile} log={data?.profile_log || []} level={data?.settings?.explore_level ?? 3} />}
         {tab === 'settings' && data && <SettingsPage api={api} cron={cron} settings={data.settings || {}} onSaved={load} notify={(msg) => setToast({ msg })} />}
@@ -776,8 +816,8 @@ export default function ZpdDaily() {
         }}>
           <span>{toast.msg}</span>
           {toast.undo && (
-            <Btn color={C.accent as string} title="撤销" onClick={() => { const u = toast.undo!; setToast(null); u() }}>
-              <Undo2 size={13} />撤销
+            <Btn color={C.accent as string} title={L('撤销', 'Undo')} onClick={() => { const u = toast.undo!; setToast(null); u() }}>
+              <Undo2 size={13} />{L('撤销', 'Undo')}
             </Btn>
           )}
         </div>
