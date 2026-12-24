@@ -1,22 +1,22 @@
-import { jsxs as o, jsx as t } from "react/jsx-runtime";
-import * as Z from "@kirocrew/app-sdk";
-import { useAppApi as je, useAppInfo as He, useChatLauncher as Ue } from "@kirocrew/app-sdk";
-import { useState as k, useCallback as K, useEffect as re, useRef as be } from "react";
-import { GraduationCap as Oe, Loader2 as pe, Sparkles as ue, MessagesSquare as Ge, RefreshCw as _e, Settings as ke, Undo2 as Be, Lightbulb as Ze, Compass as Ke, Footprints as Fe, FlaskConical as Ye, Telescope as $e, Target as qe, Star as ve, Check as Ce, HelpCircle as Je, ExternalLink as Qe, MessageCircleQuestion as Ve, Layers as xe, Save as Te, Play as Xe, CalendarClock as en, History as nn, ChevronDown as tn, ScrollText as rn } from "lucide-react";
-const an = "/apps/zpd-daily/api/state", ln = "/apps/zpd-daily/api/feedback", fe = "/apps/zpd-daily/api/chat", on = "zpd-daily-chat";
-let ze = "zh";
-function sn() {
-  var r;
-  let n = "";
+import { jsxs as o, jsx as n } from "react/jsx-runtime";
+import * as K from "@kirocrew/app-sdk";
+import { useAppApi as Ge, useAppInfo as Be, useChatLauncher as Ze } from "@kirocrew/app-sdk";
+import { useState as k, useCallback as F, useEffect as ae, useRef as be } from "react";
+import { GraduationCap as Ke, Loader2 as pe, Sparkles as ue, MessagesSquare as Fe, RefreshCw as Ae, Settings as we, Undo2 as Ye, Lightbulb as qe, Compass as Je, Footprints as Qe, FlaskConical as Ve, Telescope as $e, Target as Xe, ThumbsDown as ve, Star as Ce, Check as ze, HelpCircle as et, ExternalLink as tt, MessageCircleQuestion as nt, BookMarked as rt, Layers as xe, Save as Le, Play as at, CalendarClock as lt, History as it, ChevronDown as ot, ScrollText as st } from "lucide-react";
+const dt = "/apps/zpd-daily/api/state", ct = "/apps/zpd-daily/api/feedback", fe = "/apps/zpd-daily/api/chat", pt = "zpd-daily-chat";
+let Se = "zh";
+function ht() {
+  var a;
+  let t = "";
   try {
-    n = ((r = Z.activeLocale) == null ? void 0 : r.call(Z)) || "";
+    t = ((a = K.activeLocale) == null ? void 0 : a.call(K)) || "";
   } catch {
   }
-  return !n && typeof navigator < "u" && (n = navigator.language || ""), n.toLowerCase().startsWith("zh") ? "zh" : "en";
+  return !t && typeof navigator < "u" && (t = navigator.language || ""), t.toLowerCase().startsWith("zh") ? "zh" : "en";
 }
-const e = (n, r) => ze === "en" ? r : n, De = () => ze === "en" ? "en-US" : "zh-CN", dn = "ZPD Daily", cn = "/apps/zpd-daily/api/settings", we = "/api/crons", pn = "zpd-daily/daily-refresh";
-let j = "", H = "";
-const Ae = () => e(`这是 ZPD Daily 的专用学习对话。以后这里的每个问题都请先读 ${j}/scripts/CHAT_GUIDE.md 并照做（APP=${j}，DATA=${H}）：按 ${H}/profile.json 里的学习画像调整解释深浅，已掌握的不再解释。读完回一句「好的」即可。`, `This is the dedicated ZPD Daily learning chat. For every question here, first read ${j}/scripts/CHAT_GUIDE.md and follow it (APP=${j}, DATA=${H}): adjust the depth to the learner profile in ${H}/profile.json and do not re-explain what is already mastered. Reply "OK" once you have read it.`), hn = 5 * 6e4, Pe = "Asia/Shanghai", a = {
+const e = (t, a) => Se === "en" ? a : t, Pe = () => Se === "en" ? "en-US" : "zh-CN", ut = "ZPD Daily", gt = "/apps/zpd-daily/api/settings", ke = "/api/crons", yt = "zpd-daily/daily-refresh";
+let H = "", U = "";
+const Ie = () => e(`这是 ZPD Daily 的专用学习对话。以后这里的每个问题都请先读 ${H}/scripts/CHAT_GUIDE.md 并照做（APP=${H}，DATA=${U}）：按 ${U}/profile.json 里的学习画像调整解释深浅，已掌握的不再解释。读完回一句「好的」即可。`, `This is the dedicated ZPD Daily learning chat. For every question here, first read ${H}/scripts/CHAT_GUIDE.md and follow it (APP=${H}, DATA=${U}): adjust the depth to the learner profile in ${U}/profile.json and do not re-explain what is already mastered. Reply "OK" once you have read it.`), ft = 5 * 6e4, Me = "Asia/Shanghai", r = {
   text: "var(--text, #1f2328)",
   strong: "var(--text-strong, var(--text, #111))",
   muted: "var(--muted, #6b7280)",
@@ -26,51 +26,59 @@ const Ae = () => e(`这是 ZPD Daily 的专用学习对话。以后这里的每�
   danger: "var(--danger, #e5484d)",
   warn: "var(--warn, #f5a524)",
   ok: "var(--ok, #30a46c)"
-}, I = (n, r = 14) => `color-mix(in srgb, ${n} ${r}%, transparent)`, W = {
-  background: a.card,
-  color: a.text,
-  border: `1px solid ${a.border}`,
+}, L = (t, a = 14) => `color-mix(in srgb, ${t} ${a}%, transparent)`, N = {
+  background: r.card,
+  color: r.text,
+  border: `1px solid ${r.border}`,
   borderRadius: 16,
   padding: "18px 20px",
   minWidth: 0
-}, u = { fontSize: 12, color: a.muted, lineHeight: 1.5 }, Le = ["#8b5cf6", "#f59e0b", "#3e93de", "#30a46c", "#ec4899", "#e5484d", "#14b8a6", "#a16207", "#7c3aed", "#0891b2"], ge = new Proxy({
+}, u = { fontSize: 12, color: r.muted, lineHeight: 1.5 }, Re = ["#8b5cf6", "#f59e0b", "#3e93de", "#30a46c", "#ec4899", "#e5484d", "#14b8a6", "#a16207", "#7c3aed", "#0891b2"], ge = new Proxy({
   research: "#6366f1",
+  classics: "#b45309",
   systems: "#0ea5e9",
   strategy: "#d97706",
   economics: "#059669",
   learning: "#db2777",
   industry: "#64748b"
 }, {
-  get: (n, r) => n[r] || (r ? Le[[...r].reduce((l, d) => l * 31 + d.charCodeAt(0) >>> 0, 7) % Le.length] : void 0)
-}), un = {
+  get: (t, a) => t[a] || (a ? Re[[...a].reduce((l, c) => l * 31 + c.charCodeAt(0) >>> 0, 7) % Re.length] : void 0)
+}), mt = {
   read: { on: "read", off: "unread", get label() {
     return e("已读", "Read");
-  }, icon: /* @__PURE__ */ t(Ce, { size: 14 }), color: a.ok, get hint() {
+  }, icon: /* @__PURE__ */ n(ze, { size: 14 }), color: r.ok, get hint() {
     return e("标记已读，阅读记录会留在历史里", "Mark as read; it stays in your reading history");
   } },
   useful: { on: "useful", off: "unuseful", get label() {
     return e("有用", "Useful");
-  }, icon: /* @__PURE__ */ t(ve, { size: 14 }), color: a.warn, get hint() {
+  }, icon: /* @__PURE__ */ n(Ce, { size: 14 }), color: r.warn, get hint() {
     return e("标记有用：以后多推这一类，并接着讲这个主题", "Mark as useful: more like this, and a follow-up on the topic");
+  } },
+  dislike: { on: "dislike", off: "undislike", get label() {
+    return e("不感兴趣", "Not interested");
+  }, icon: /* @__PURE__ */ n(ve, { size: 14 }), color: r.muted, get hint() {
+    return e("不感兴趣：记为一次推荐失败，以后避开这一类", "Not interested: logged as a missed recommendation; similar ones are avoided");
   } }
-}, gn = (n) => ({
+}, bt = (t) => ({
   read: e("已标记已读", "Marked as read"),
   unread: e("已取消已读", "Marked as unread"),
   useful: e("已标记有用，以后会多推这一类", "Marked as useful; you will get more like this"),
-  unuseful: e("已取消有用", "No longer marked useful")
-})[n];
-function U(n) {
-  if (!n) return "";
-  const r = new Date(n);
-  return isNaN(r.getTime()) ? String(n) : r.toLocaleString(De(), { timeZone: Pe, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: !1 });
+  unuseful: e("已取消有用", "No longer marked useful"),
+  dislike: e("已记为不感兴趣，以后会避开这一类", "Marked not interested; similar ones will be avoided"),
+  undislike: e("已取消不感兴趣", "No longer marked not interested")
+})[t];
+function O(t) {
+  if (!t) return "";
+  const a = new Date(t);
+  return isNaN(a.getTime()) ? String(t) : a.toLocaleString(Pe(), { timeZone: Me, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: !1 });
 }
-function Ne(n) {
-  if (!n) return "";
-  const r = /* @__PURE__ */ new Date(`${n}T12:00:00+08:00`);
-  return isNaN(r.getTime()) ? n : r.toLocaleDateString(De(), { timeZone: Pe, month: "long", day: "numeric", weekday: "short" });
+function je(t) {
+  if (!t) return "";
+  const a = /* @__PURE__ */ new Date(`${t}T12:00:00+08:00`);
+  return isNaN(a.getTime()) ? t : a.toLocaleDateString(Pe(), { timeZone: Me, month: "long", day: "numeric", weekday: "short" });
 }
-function O({ color: n, children: r }) {
-  return /* @__PURE__ */ t("span", { style: {
+function R({ color: t, children: a }) {
+  return /* @__PURE__ */ n("span", { style: {
     display: "inline-flex",
     alignItems: "center",
     gap: 4,
@@ -79,20 +87,20 @@ function O({ color: n, children: r }) {
     fontSize: 11.5,
     fontWeight: 600,
     whiteSpace: "nowrap",
-    color: n,
-    background: I(n, 14)
-  }, children: r });
+    color: t,
+    background: L(t, 14)
+  }, children: a });
 }
-function T({ onClick: n, active: r, color: l, title: d, children: i }) {
-  const [c, m] = k(!1);
-  return /* @__PURE__ */ t(
+function T({ onClick: t, active: a, color: l, title: c, children: i }) {
+  const [p, m] = k(!1);
+  return /* @__PURE__ */ n(
     "button",
     {
       type: "button",
-      onClick: n,
-      title: d,
-      "aria-label": d,
-      "aria-pressed": r,
+      onClick: t,
+      title: c,
+      "aria-label": c,
+      "aria-pressed": a,
       onMouseEnter: () => m(!0),
       onMouseLeave: () => m(!1),
       style: {
@@ -105,97 +113,101 @@ function T({ onClick: n, active: r, color: l, title: d, children: i }) {
         fontSize: 13,
         cursor: "pointer",
         whiteSpace: "nowrap",
-        fontWeight: r ? 650 : 500,
-        border: `1px solid ${r || c ? l : a.border}`,
-        background: r ? I(l, 18) : c ? I(l, 8) : "transparent",
-        color: r || c ? l : a.text,
+        fontWeight: a ? 650 : 500,
+        border: `1px solid ${a || p ? l : r.border}`,
+        background: a ? L(l, 18) : p ? L(l, 8) : "transparent",
+        color: a || p ? l : r.text,
         transition: "background .15s, border-color .15s"
       },
       children: i
     }
   );
 }
-function ee({ icon: n, label: r, color: l, children: d }) {
+function ne({ icon: t, label: a, color: l, children: c }) {
   return /* @__PURE__ */ o("div", { style: { display: "grid", gridTemplateColumns: "22px 1fr", gap: 8, alignItems: "start" }, children: [
-    /* @__PURE__ */ t("span", { style: { width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center", color: l, background: I(l, 14), marginTop: 1 }, children: n }),
+    /* @__PURE__ */ n("span", { style: { width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center", color: l, background: L(l, 14), marginTop: 1 }, children: t }),
     /* @__PURE__ */ o("div", { style: { minWidth: 0 }, children: [
-      /* @__PURE__ */ t("div", { style: { ...u, fontWeight: 600, color: l }, children: r }),
-      /* @__PURE__ */ t("div", { style: { fontSize: 14, lineHeight: 1.65, color: a.strong }, children: d })
+      /* @__PURE__ */ n("div", { style: { ...u, fontWeight: 600, color: l }, children: a }),
+      /* @__PURE__ */ n("div", { style: { fontSize: 14, lineHeight: 1.65, color: r.strong }, children: c })
     ] })
   ] });
 }
-function Me({ it: n, labels: r, onMark: l, onAsk: d }) {
+function He({ it: t, labels: a, onMark: l, onAsk: c }) {
   var w;
-  const i = ge[n.area] || a.accent, [c, m] = k(!1), C = n.kind === "explore", p = Array.isArray(n.points) ? n.points : [], b = !p.length, v = !!n.read_at, g = !!n.useful_at, h = [
-    n.example && /* @__PURE__ */ t(ee, { icon: /* @__PURE__ */ t(Ze, { size: 13 }), label: e("原文里的例子", "Example from the source"), color: a.warn, children: n.example }, "ex"),
-    C && n.bridge && /* @__PURE__ */ t(ee, { icon: /* @__PURE__ */ t(Ke, { size: 13 }), label: e("和你的工作有什么关系", "Why it matters for your work"), color: i, children: n.bridge }, "br"),
-    n.known && /* @__PURE__ */ t(ee, { icon: /* @__PURE__ */ t(Fe, { size: 13 }), label: e("你已经会的", "What you already know"), color: a.muted, children: n.known }, "kn"),
-    b && n.next_step && /* @__PURE__ */ t(ee, { icon: /* @__PURE__ */ t(ue, { size: 13 }), label: e("新的一步", "The next step"), color: i, children: n.next_step }, "ns"),
-    n.try && /* @__PURE__ */ t(ee, { icon: /* @__PURE__ */ t(Ye, { size: 13 }), label: e("动手试试（30 分钟内）", "Try it (under 30 min)"), color: a.ok, children: n.try }, "tr")
+  const i = ge[t.area] || r.accent, [p, m] = k(!1), C = t.kind === "explore", h = Array.isArray(t.points) ? t.points : [], b = !h.length, v = !!t.read_at, z = !!t.useful_at, d = [
+    t.example && /* @__PURE__ */ n(ne, { icon: /* @__PURE__ */ n(qe, { size: 13 }), label: e("原文里的例子", "Example from the source"), color: r.warn, children: t.example }, "ex"),
+    C && t.bridge && /* @__PURE__ */ n(ne, { icon: /* @__PURE__ */ n(Je, { size: 13 }), label: e("和你的工作有什么关系", "Why it matters for your work"), color: i, children: t.bridge }, "br"),
+    t.known && /* @__PURE__ */ n(ne, { icon: /* @__PURE__ */ n(Qe, { size: 13 }), label: e("你已经会的", "What you already know"), color: r.muted, children: t.known }, "kn"),
+    b && t.next_step && /* @__PURE__ */ n(ne, { icon: /* @__PURE__ */ n(ue, { size: 13 }), label: e("新的一步", "The next step"), color: i, children: t.next_step }, "ns"),
+    t.try && /* @__PURE__ */ n(ne, { icon: /* @__PURE__ */ n(Ve, { size: 13 }), label: e("动手试试（30 分钟内）", "Try it (under 30 min)"), color: r.ok, children: t.try }, "tr")
   ].filter(Boolean);
-  return /* @__PURE__ */ o("article", { style: { ...W, display: "grid", gap: 14, borderLeft: `4px solid ${i}`, padding: "20px 24px", opacity: v && !g ? 0.92 : 1 }, children: [
+  return /* @__PURE__ */ o("article", { style: { ...N, display: "grid", gap: 14, borderLeft: `4px solid ${i}`, padding: "20px 24px", opacity: v && !z ? 0.92 : 1 }, children: [
     /* @__PURE__ */ o("header", { style: { display: "grid", gap: 6 }, children: [
       /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-        /* @__PURE__ */ o(O, { color: i, children: [
-          C ? /* @__PURE__ */ t($e, { size: 12 }) : /* @__PURE__ */ t(qe, { size: 12 }),
-          C ? e("探索", "Explore") : e("本职", "Core"),
+        /* @__PURE__ */ o(R, { color: i, children: [
+          C ? /* @__PURE__ */ n($e, { size: 12 }) : /* @__PURE__ */ n(Xe, { size: 12 }),
+          t.area === "classics" ? e("经典", "Classic") : C ? e("探索", "Explore") : e("本职", "Core"),
           " · ",
-          ((w = r[n.area]) == null ? void 0 : w.label) || n.area
+          t.area === "classics" ? [t.discipline, t.year].filter(Boolean).join(" · ") : ((w = a[t.area]) == null ? void 0 : w.label) || t.area
         ] }),
-        n.source && /* @__PURE__ */ t("span", { style: u, children: n.source }),
+        t.source && /* @__PURE__ */ n("span", { style: u, children: t.source }),
         /* @__PURE__ */ o("span", { style: { marginLeft: "auto", display: "flex", gap: 6 }, children: [
-          g && /* @__PURE__ */ o(O, { color: a.warn, children: [
-            /* @__PURE__ */ t(ve, { size: 11 }),
+          t.dislike_at && /* @__PURE__ */ o(R, { color: r.muted, children: [
+            /* @__PURE__ */ n(ve, { size: 11 }),
+            e("不感兴趣", "Not interested")
+          ] }),
+          z && /* @__PURE__ */ o(R, { color: r.warn, children: [
+            /* @__PURE__ */ n(Ce, { size: 11 }),
             e("有用", "Useful")
           ] }),
-          v && /* @__PURE__ */ o(O, { color: a.ok, children: [
-            /* @__PURE__ */ t(Ce, { size: 11 }),
+          v && /* @__PURE__ */ o(R, { color: r.ok, children: [
+            /* @__PURE__ */ n(ze, { size: 11 }),
             e("已读", "Read"),
             " ",
-            U(n.read_at)
+            O(t.read_at)
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ t("h3", { style: { margin: 0, color: a.strong, fontSize: 17, fontWeight: 680, lineHeight: 1.45 }, children: n.title }),
-      n.takeaway && /* @__PURE__ */ t("p", { style: { margin: 0, fontSize: 15, lineHeight: 1.6, fontWeight: 600, color: i }, children: n.takeaway })
+      /* @__PURE__ */ n("h3", { style: { margin: 0, color: r.strong, fontSize: 17, fontWeight: 680, lineHeight: 1.45 }, children: t.title }),
+      t.takeaway && /* @__PURE__ */ n("p", { style: { margin: 0, fontSize: 15, lineHeight: 1.6, fontWeight: 600, color: i }, children: t.takeaway })
     ] }),
-    (p.length > 0 || h.length > 0) && /* @__PURE__ */ o("div", { className: p.length && h.length ? "zpd-body" : void 0, style: { display: "grid", gap: 14 }, children: [
-      p.length > 0 && /* @__PURE__ */ o("div", { children: [
-        /* @__PURE__ */ t("div", { style: { ...u, fontWeight: 600, marginBottom: 4 }, children: e("对你是新的", "New to you") }),
-        /* @__PURE__ */ t("ul", { style: { margin: 0, paddingLeft: 18, display: "grid", gap: 6, fontSize: 14, lineHeight: 1.65, color: a.strong }, children: p.map((z, f) => /* @__PURE__ */ t("li", { children: z }, f)) }),
-        n.skipped && /* @__PURE__ */ t("div", { style: { ...u, marginTop: 6 }, children: n.skipped })
+    (h.length > 0 || d.length > 0) && /* @__PURE__ */ o("div", { className: h.length && d.length ? "zpd-body" : void 0, style: { display: "grid", gap: 14 }, children: [
+      h.length > 0 && /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ n("div", { style: { ...u, fontWeight: 600, marginBottom: 4 }, children: e("对你是新的", "New to you") }),
+        /* @__PURE__ */ n("ul", { style: { margin: 0, paddingLeft: 18, display: "grid", gap: 6, fontSize: 14, lineHeight: 1.65, color: r.strong }, children: h.map((x, g) => /* @__PURE__ */ n("li", { children: x }, g)) }),
+        t.skipped && /* @__PURE__ */ n("div", { style: { ...u, marginTop: 6 }, children: t.skipped })
       ] }),
-      h.length > 0 && /* @__PURE__ */ t("div", { style: { display: "grid", gap: 12, alignContent: "start" }, children: h })
+      d.length > 0 && /* @__PURE__ */ n("div", { style: { display: "grid", gap: 12, alignContent: "start" }, children: d })
     ] }),
-    c && /* @__PURE__ */ t("div", { style: { padding: "10px 12px", borderRadius: 10, background: I(a.accent, 8), fontSize: 14, lineHeight: 1.6, color: a.strong }, children: n.check }),
-    /* @__PURE__ */ o("footer", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", paddingTop: 12, borderTop: `1px solid ${a.border}` }, children: [
-      n.id && ["read", "useful"].map((z) => {
-        const f = un[z], S = z === "read" ? v : g;
+    p && /* @__PURE__ */ n("div", { style: { padding: "10px 12px", borderRadius: 10, background: L(r.accent, 8), fontSize: 14, lineHeight: 1.6, color: r.strong }, children: t.check }),
+    /* @__PURE__ */ o("footer", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", paddingTop: 12, borderTop: `1px solid ${r.border}` }, children: [
+      t.id && ["read", "useful", "dislike"].map((x) => {
+        const g = mt[x], S = x === "read" ? v : x === "useful" ? z : !!t.dislike_at;
         return /* @__PURE__ */ o(
           T,
           {
-            color: f.color,
-            title: S ? e(`取消${f.label}`, `Undo ${f.label}`) : f.hint,
+            color: g.color,
+            title: S ? e(`取消${g.label}`, `Undo ${g.label}`) : g.hint,
             active: S,
-            onClick: () => l(n.id, S ? f.off : f.on),
+            onClick: () => l(t.id, S ? g.off : g.on),
             children: [
-              f.icon,
-              f.label
+              g.icon,
+              g.label
             ]
           },
-          z
+          x
         );
       }),
-      n.check && /* @__PURE__ */ o(
+      t.check && /* @__PURE__ */ o(
         "button",
         {
           type: "button",
-          onClick: () => m((z) => !z),
-          "aria-expanded": c,
-          style: { display: "inline-flex", alignItems: "center", gap: 6, border: 0, background: "transparent", padding: "0 4px", cursor: "pointer", color: a.accent, fontSize: 13 },
+          onClick: () => m((x) => !x),
+          "aria-expanded": p,
+          style: { display: "inline-flex", alignItems: "center", gap: 6, border: 0, background: "transparent", padding: "0 4px", cursor: "pointer", color: r.accent, fontSize: 13 },
           children: [
-            /* @__PURE__ */ t(Je, { size: 14 }),
-            c ? e("收起自测题", "Hide self-check") : e("看自测题", "Self-check")
+            /* @__PURE__ */ n(et, { size: 14 }),
+            p ? e("收起自测题", "Hide self-check") : e("看自测题", "Self-check")
           ]
         }
       ),
@@ -203,13 +215,13 @@ function Me({ it: n, labels: r, onMark: l, onAsk: d }) {
         /* @__PURE__ */ o(
           "a",
           {
-            href: n.link,
+            href: t.link,
             target: "_blank",
             rel: "noreferrer",
-            style: { display: "inline-flex", alignItems: "center", gap: 5, color: a.muted, fontSize: 12.5, textDecoration: "none" },
+            style: { display: "inline-flex", alignItems: "center", gap: 5, color: r.muted, fontSize: 12.5, textDecoration: "none" },
             children: [
-              /* @__PURE__ */ t(Qe, { size: 13 }),
-              e(`原文（可选${n.read_min ? `，约 ${n.read_min} 分钟` : ""}）`, `Source (optional${n.read_min ? `, about ${n.read_min} min` : ""})`)
+              /* @__PURE__ */ n(tt, { size: 13 }),
+              e(`原文（可选${t.read_min ? `，约 ${t.read_min} 分钟` : ""}）`, `Source (optional${t.read_min ? `, about ${t.read_min} min` : ""})`)
             ]
           }
         ),
@@ -217,10 +229,10 @@ function Me({ it: n, labels: r, onMark: l, onAsk: d }) {
           "button",
           {
             type: "button",
-            onClick: () => d(n),
-            style: { display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${a.border}`, borderRadius: 9, height: 30, padding: "0 11px", background: "transparent", cursor: "pointer", color: a.accent, fontSize: 12.5 },
+            onClick: () => c(t),
+            style: { display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${r.border}`, borderRadius: 9, height: 30, padding: "0 11px", background: "transparent", cursor: "pointer", color: r.accent, fontSize: 12.5 },
             children: [
-              /* @__PURE__ */ t(Ve, { size: 14 }),
+              /* @__PURE__ */ n(nt, { size: 14 }),
               e("问这张卡", "Ask about this")
             ]
           }
@@ -229,65 +241,65 @@ function Me({ it: n, labels: r, onMark: l, onAsk: d }) {
     ] })
   ] });
 }
-function yn(n) {
+function xt(t) {
   return [
     e(
-      `关于 ZPD Daily 卡片「${n.title}」（${n.date || ""} ${n.kind === "explore" ? "探索" : "本职"}，area: ${n.area}，topic_id: ${n.topic_id}）`,
-      `About the ZPD Daily card "${n.title}" (${n.date || ""} ${n.kind === "explore" ? "explore" : "core"}, area: ${n.area}, topic_id: ${n.topic_id})`
+      `关于 ZPD Daily 卡片「${t.title}」（${t.date || ""} ${t.kind === "explore" ? "探索" : "本职"}，area: ${t.area}，topic_id: ${t.topic_id}）`,
+      `About the ZPD Daily card "${t.title}" (${t.date || ""} ${t.kind === "explore" ? "explore" : "core"}, area: ${t.area}, topic_id: ${t.topic_id})`
     ),
-    n.takeaway && `${e("结论", "Takeaway")}: ${n.takeaway}`,
-    ...Array.isArray(n.points) ? n.points.map((l) => `- ${l}`) : [],
-    n.example && `${e("例子", "Example")}: ${n.example}`,
-    n.bridge && `${e("和工作的关系", "Why it matters")}: ${n.bridge}`,
-    `${e("原文", "Source")}: ${n.link}`
+    t.takeaway && `${e("结论", "Takeaway")}: ${t.takeaway}`,
+    ...Array.isArray(t.points) ? t.points.map((l) => `- ${l}`) : [],
+    t.example && `${e("例子", "Example")}: ${t.example}`,
+    t.bridge && `${e("和工作的关系", "Why it matters")}: ${t.bridge}`,
+    `${e("原文", "Source")}: ${t.link}`
   ].filter(Boolean).join(`
 `);
 }
-function Ie(n, r) {
-  return [e(`【ZPD Daily 提问】请按 ${j}/scripts/CHAT_GUIDE.md 回答，深浅按 ${H}/profile.json 的画像。`, `[ZPD Daily question] Answer per ${j}/scripts/CHAT_GUIDE.md, with depth set by the profile in ${H}/profile.json.`), r ? yn(r) : "", `${e("问题", "Question")}: ${n}`].filter(Boolean).join(`
+function We(t, a) {
+  return [e(`【ZPD Daily 提问】请按 ${H}/scripts/CHAT_GUIDE.md 回答，深浅按 ${U}/profile.json 的画像。`, `[ZPD Daily question] Answer per ${H}/scripts/CHAT_GUIDE.md, with depth set by the profile in ${U}/profile.json.`), a ? xt(a) : "", `${e("问题", "Question")}: ${t}`].filter(Boolean).join(`
 
 `);
 }
-function fn(n, r, l, d) {
-  const { openChat: i } = Ue(), c = be(r);
-  re(() => {
-    r && (c.current = r);
-  }, [r]);
-  const m = K(async () => {
+function kt(t, a, l, c) {
+  const { openChat: i } = Ze(), p = be(a);
+  ae(() => {
+    a && (p.current = a);
+  }, [a]);
+  const m = F(async () => {
     var v;
-    if (c.current) return c.current;
-    const p = await n.post("/api/chat/slots", { name: on, title: dn, agent: "kirocrew" }), b = (p == null ? void 0 : p.key) || (p == null ? void 0 : p.slot_key) || (p == null ? void 0 : p.name) || ((v = p == null ? void 0 : p.slot) == null ? void 0 : v.key) || "";
+    if (p.current) return p.current;
+    const h = await t.post("/api/chat/slots", { name: pt, title: ut, agent: "kirocrew" }), b = (h == null ? void 0 : h.key) || (h == null ? void 0 : h.slot_key) || (h == null ? void 0 : h.name) || ((v = h == null ? void 0 : h.slot) == null ? void 0 : v.key) || "";
     if (!b) throw new Error(e("没有拿到会话 key", "No chat key returned"));
-    return c.current = b, await n.post(fe, { slot: b }).catch(() => {
+    return p.current = b, await t.post(fe, { slot: b }).catch(() => {
     }), b;
-  }, [n]);
-  return { open: K(async (p) => {
+  }, [t]);
+  return { open: F(async (h) => {
     try {
       const b = await m();
-      l ? i(p ? { slotKey: b, message: Ie("", p), autoSend: !1 } : { slotKey: b }) : (i({ slotKey: b, message: p ? `${Ae()}
+      l ? i(h ? { slotKey: b, message: We("", h), autoSend: !1 } : { slotKey: b }) : (i({ slotKey: b, message: h ? `${Ie()}
 
-${Ie("", p)}` : Ae(), autoSend: !p }), await n.post(fe, { setup: b }).catch(() => {
-      })), p && n.post(fe, { asked: `问这张卡：${p.title}`, status: "opened", item_id: p.id || "" }).catch(() => {
+${We("", h)}` : Ie(), autoSend: !h }), await t.post(fe, { setup: b }).catch(() => {
+      })), h && t.post(fe, { asked: `问这张卡：${h.title}`, status: "opened", item_id: h.id || "" }).catch(() => {
       });
     } catch (b) {
-      d(`${e("打开学习对话失败", "Could not open the learning chat")}: ${String((b == null ? void 0 : b.message) || b)}`);
+      c(`${e("打开学习对话失败", "Could not open the learning chat")}: ${String((b == null ? void 0 : b.message) || b)}`);
     }
-  }, [n, m, l, i, d]) };
+  }, [t, m, l, i, c]) };
 }
-function mn({ value: n, onChange: r }) {
+function wt({ value: t, onChange: a }) {
   const l = [
-    { k: "today", label: e("今日", "Today"), icon: /* @__PURE__ */ t(ue, { size: 14 }) },
-    { k: "history", label: e("历史", "History"), icon: /* @__PURE__ */ t(nn, { size: 14 }) },
-    { k: "profile", label: e("我的画像", "My profile"), icon: /* @__PURE__ */ t(xe, { size: 14 }) },
-    { k: "settings", label: e("设置", "Settings"), icon: /* @__PURE__ */ t(ke, { size: 14 }) }
+    { k: "today", label: e("今日", "Today"), icon: /* @__PURE__ */ n(ue, { size: 14 }) },
+    { k: "history", label: e("历史", "History"), icon: /* @__PURE__ */ n(it, { size: 14 }) },
+    { k: "profile", label: e("我的画像", "My profile"), icon: /* @__PURE__ */ n(xe, { size: 14 }) },
+    { k: "settings", label: e("设置", "Settings"), icon: /* @__PURE__ */ n(we, { size: 14 }) }
   ];
-  return /* @__PURE__ */ t("div", { role: "tablist", style: { display: "inline-flex", gap: 4, padding: 4, borderRadius: 12, border: `1px solid ${a.border}` }, children: l.map((d) => /* @__PURE__ */ o(
+  return /* @__PURE__ */ n("div", { role: "tablist", style: { display: "inline-flex", gap: 4, padding: 4, borderRadius: 12, border: `1px solid ${r.border}` }, children: l.map((c) => /* @__PURE__ */ o(
     "button",
     {
       role: "tab",
       type: "button",
-      "aria-selected": n === d.k,
-      onClick: () => r(d.k),
+      "aria-selected": t === c.k,
+      onClick: () => a(c.k),
       style: {
         display: "inline-flex",
         alignItems: "center",
@@ -298,104 +310,109 @@ function mn({ value: n, onChange: r }) {
         border: 0,
         cursor: "pointer",
         fontSize: 13.5,
-        fontWeight: n === d.k ? 650 : 500,
-        background: n === d.k ? I(a.accent, 16) : "transparent",
-        color: n === d.k ? a.accent : a.text
+        fontWeight: t === c.k ? 650 : 500,
+        background: t === c.k ? L(r.accent, 16) : "transparent",
+        color: t === c.k ? r.accent : r.text
       },
       children: [
-        d.icon,
-        d.label
+        c.icon,
+        c.label
       ]
     },
-    d.k
+    c.k
   )) });
 }
-const bn = () => [
+const $t = () => [
   { k: "all", label: e("全部", "All") },
   { k: "useful", label: e("有用", "Useful") },
   { k: "read", label: e("已读", "Read") },
-  { k: "unread", label: e("未读", "Unread") }
+  { k: "unread", label: e("未读", "Unread") },
+  { k: "dislike", label: e("不感兴趣", "Not interested") }
 ];
-function xn({ h: n, labels: r, onMark: l, onAsk: d }) {
+function vt({ h: t, labels: a, onMark: l, onAsk: c }) {
   var m;
-  const [i, c] = k(!1);
-  return /* @__PURE__ */ o("div", { style: { borderTop: `1px solid ${a.border}` }, children: [
+  const [i, p] = k(!1);
+  return /* @__PURE__ */ o("div", { style: { borderTop: `1px solid ${r.border}` }, children: [
     /* @__PURE__ */ o(
       "button",
       {
         type: "button",
-        onClick: () => c((C) => !C),
+        onClick: () => p((C) => !C),
         "aria-expanded": i,
-        style: { display: "flex", flexWrap: "wrap", width: "100%", gap: "6px 10px", alignItems: "center", padding: "9px 2px", border: 0, background: "transparent", cursor: "pointer", color: a.text, textAlign: "left", fontSize: 13.5 },
+        style: { display: "flex", flexWrap: "wrap", width: "100%", gap: "6px 10px", alignItems: "center", padding: "9px 2px", border: 0, background: "transparent", cursor: "pointer", color: r.text, textAlign: "left", fontSize: 13.5 },
         children: [
-          /* @__PURE__ */ t("span", { style: { width: 8, height: 8, borderRadius: 99, flexShrink: 0, background: ge[n.area] || a.muted }, title: (m = r[n.area]) == null ? void 0 : m.label }),
+          /* @__PURE__ */ n("span", { style: { width: 8, height: 8, borderRadius: 99, flexShrink: 0, background: ge[t.area] || r.muted }, title: (m = a[t.area]) == null ? void 0 : m.label }),
           /* @__PURE__ */ o("span", { style: { flex: "1 1 260px", minWidth: 0 }, children: [
-            /* @__PURE__ */ t("span", { style: { color: a.strong, fontWeight: 600 }, children: n.title }),
-            n.takeaway && /* @__PURE__ */ t("span", { style: { ...u, display: "block" }, children: n.takeaway })
+            /* @__PURE__ */ n("span", { style: { color: r.strong, fontWeight: 600 }, children: t.title }),
+            t.takeaway && /* @__PURE__ */ n("span", { style: { ...u, display: "block" }, children: t.takeaway })
           ] }),
           /* @__PURE__ */ o("span", { style: { display: "flex", gap: 6, flexShrink: 0, alignItems: "center", marginLeft: "auto" }, children: [
-            n.useful_at && /* @__PURE__ */ o(O, { color: a.warn, children: [
-              /* @__PURE__ */ t(ve, { size: 11 }),
+            t.dislike_at && /* @__PURE__ */ o(R, { color: r.muted, children: [
+              /* @__PURE__ */ n(ve, { size: 11 }),
+              e("不感兴趣", "Not interested")
+            ] }),
+            t.useful_at && /* @__PURE__ */ o(R, { color: r.warn, children: [
+              /* @__PURE__ */ n(Ce, { size: 11 }),
               e("有用", "Useful")
             ] }),
-            n.read_at ? /* @__PURE__ */ o(O, { color: a.ok, children: [
-              /* @__PURE__ */ t(Ce, { size: 11 }),
+            t.read_at ? /* @__PURE__ */ o(R, { color: r.ok, children: [
+              /* @__PURE__ */ n(ze, { size: 11 }),
               e("已读", "Read"),
               " ",
-              U(n.read_at)
-            ] }) : /* @__PURE__ */ t("span", { style: u, children: e("未读", "Unread") }),
-            /* @__PURE__ */ t(tn, { size: 15, color: a.muted, style: { transform: i ? "rotate(180deg)" : void 0, transition: "transform .15s" } })
+              O(t.read_at)
+            ] }) : /* @__PURE__ */ n("span", { style: u, children: e("未读", "Unread") }),
+            /* @__PURE__ */ n(ot, { size: 15, color: r.muted, style: { transform: i ? "rotate(180deg)" : void 0, transition: "transform .15s" } })
           ] })
         ]
       }
     ),
-    i && /* @__PURE__ */ t("div", { style: { padding: "4px 0 14px" }, children: /* @__PURE__ */ t(Me, { it: n, labels: r, onMark: l, onAsk: d }) })
+    i && /* @__PURE__ */ n("div", { style: { padding: "4px 0 14px" }, children: /* @__PURE__ */ n(He, { it: t, labels: a, onMark: l, onAsk: c }) })
   ] });
 }
-function wn({ items: n, labels: r, onMark: l, onAsk: d }) {
-  const [i, c] = k("all");
-  if (!n.length) return /* @__PURE__ */ t("p", { style: u, children: e("还没有历史记录。", "No history yet.") });
-  const m = (g) => i === "all" || (i === "useful" ? !!g.useful_at : i === "read" ? !!g.read_at : !g.read_at), C = n.filter(m), p = {};
-  C.forEach((g) => {
-    (p[g.date] = p[g.date] || []).push(g);
+function Ct({ items: t, labels: a, onMark: l, onAsk: c }) {
+  const [i, p] = k("all");
+  if (!t.length) return /* @__PURE__ */ n("p", { style: u, children: e("还没有历史记录。", "No history yet.") });
+  const m = (d) => i === "all" || (i === "useful" ? !!d.useful_at : i === "read" ? !!d.read_at : i === "dislike" ? !!d.dislike_at : !d.read_at), C = t.filter(m), h = {};
+  C.forEach((d) => {
+    (h[d.date] = h[d.date] || []).push(d);
   });
-  const b = n.filter((g) => g.read_at).length, v = n.filter((g) => g.useful_at).length;
+  const b = t.filter((d) => d.read_at).length, v = t.filter((d) => d.useful_at).length, z = t.filter((d) => d.dislike_at).length;
   return /* @__PURE__ */ o("div", { style: { display: "grid", gap: 14 }, children: [
     /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-      bn().map((g) => /* @__PURE__ */ t(T, { color: a.accent, title: g.label, active: i === g.k, onClick: () => c(g.k), children: g.label }, g.k)),
-      /* @__PURE__ */ t("span", { style: { ...u, marginLeft: "auto" }, children: e(`共 ${n.length} 张，已读 ${b}，有用 ${v}。点一行展开整张卡片。`, `${n.length} cards, ${b} read, ${v} useful. Click a row to open the full card.`) })
+      $t().map((d) => /* @__PURE__ */ n(T, { color: r.accent, title: d.label, active: i === d.k, onClick: () => p(d.k), children: d.label }, d.k)),
+      /* @__PURE__ */ n("span", { style: { ...u, marginLeft: "auto" }, children: e(`共 ${t.length} 张，已读 ${b}，有用 ${v}，不感兴趣 ${z}。点一行展开整张卡片。`, `${t.length} cards, ${b} read, ${v} useful, ${z} not interested. Click a row to open the full card.`) })
     ] }),
-    !C.length && /* @__PURE__ */ t("p", { style: u, children: e("没有符合的卡片。", "No matching cards.") }),
-    Object.entries(p).map(([g, h]) => /* @__PURE__ */ o("section", { style: W, children: [
-      /* @__PURE__ */ o("h3", { style: { margin: "0 0 6px", fontSize: 14.5, color: a.strong }, children: [
-        Ne(g),
-        /* @__PURE__ */ t("span", { style: { ...u, marginLeft: 8, fontWeight: 400 }, children: e(`${h.length} 张`, `${h.length} cards`) })
+    !C.length && /* @__PURE__ */ n("p", { style: u, children: e("没有符合的卡片。", "No matching cards.") }),
+    Object.entries(h).map(([d, w]) => /* @__PURE__ */ o("section", { style: N, children: [
+      /* @__PURE__ */ o("h3", { style: { margin: "0 0 6px", fontSize: 14.5, color: r.strong }, children: [
+        je(d),
+        /* @__PURE__ */ n("span", { style: { ...u, marginLeft: 8, fontWeight: 400 }, children: e(`${w.length} 张`, `${w.length} cards`) })
       ] }),
-      h.map((w) => /* @__PURE__ */ t(xn, { h: w, labels: r, onMark: l, onAsk: d }, w.id))
-    ] }, g))
+      w.map((x) => /* @__PURE__ */ n(vt, { h: x, labels: a, onMark: l, onAsk: c }, x.id))
+    ] }, d))
   ] });
 }
-function me({ title: n, hint: r, color: l, items: d, labels: i }) {
-  return /* @__PURE__ */ o("section", { style: { ...W, borderTop: `3px solid ${l}` }, children: [
+function me({ title: t, hint: a, color: l, items: c, labels: i }) {
+  return /* @__PURE__ */ o("section", { style: { ...N, borderTop: `3px solid ${l}` }, children: [
     /* @__PURE__ */ o("header", { style: { display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }, children: [
-      /* @__PURE__ */ t("h3", { style: { margin: 0, fontSize: 15.5, color: a.strong }, children: n }),
-      /* @__PURE__ */ t("span", { style: { ...u, marginLeft: "auto" }, children: e(`${d.length} 项`, `${d.length} items`) })
+      /* @__PURE__ */ n("h3", { style: { margin: 0, fontSize: 15.5, color: r.strong }, children: t }),
+      /* @__PURE__ */ n("span", { style: { ...u, marginLeft: "auto" }, children: e(`${c.length} 项`, `${c.length} items`) })
     ] }),
-    /* @__PURE__ */ t("p", { style: { ...u, margin: "0 0 8px" }, children: r }),
-    d.map((c) => {
+    /* @__PURE__ */ n("p", { style: { ...u, margin: "0 0 8px" }, children: a }),
+    c.map((p) => {
       var m;
-      return /* @__PURE__ */ o("details", { style: { padding: "7px 0", borderTop: `1px solid ${a.border}` }, children: [
-        /* @__PURE__ */ o("summary", { style: { cursor: "pointer", fontSize: 13.5, lineHeight: 1.55, color: a.text, listStyle: "none" }, children: [
-          c.area && /* @__PURE__ */ t("span", { style: { display: "inline-block", width: 8, height: 8, borderRadius: 99, marginRight: 8, background: ge[c.area] || a.muted }, title: (m = i[c.area]) == null ? void 0 : m.label }),
-          c.topic,
-          c.progress ? /* @__PURE__ */ t("span", { style: { ...u, marginLeft: 6 }, children: e(`已读 ${c.progress} 次`, `read ${c.progress}×`) }) : null
+      return /* @__PURE__ */ o("details", { style: { padding: "7px 0", borderTop: `1px solid ${r.border}` }, children: [
+        /* @__PURE__ */ o("summary", { style: { cursor: "pointer", fontSize: 13.5, lineHeight: 1.55, color: r.text, listStyle: "none" }, children: [
+          p.area && /* @__PURE__ */ n("span", { style: { display: "inline-block", width: 8, height: 8, borderRadius: 99, marginRight: 8, background: ge[p.area] || r.muted }, title: (m = i[p.area]) == null ? void 0 : m.label }),
+          p.topic,
+          p.progress ? /* @__PURE__ */ n("span", { style: { ...u, marginLeft: 6 }, children: e(`已读 ${p.progress} 次`, `read ${p.progress}×`) }) : null
         ] }),
-        /* @__PURE__ */ t("ul", { style: { ...u, margin: "6px 0 0", paddingLeft: 18 }, children: (c.evidence || []).map((C, p) => /* @__PURE__ */ t("li", { children: C }, p)) })
-      ] }, c.id);
+        /* @__PURE__ */ n("ul", { style: { ...u, margin: "6px 0 0", paddingLeft: 18 }, children: (p.evidence || []).map((C, h) => /* @__PURE__ */ n("li", { children: C }, h)) })
+      ] }, p.id);
     })
   ] });
 }
-const te = [
+const re = [
   { n: 0, get label() {
     return e("完全利用", "Pure exploit");
   }, explore: 0, fresh: 0 },
@@ -414,12 +431,12 @@ const te = [
   { n: 5, get label() {
     return e("完全探索", "Pure explore");
   }, explore: 1, fresh: 1 }
-], Re = (n, r) => Math.floor(n * r + 0.5);
-function We(n, r) {
-  const l = te[n], d = Re(l.explore, r), i = r - d, c = Re(l.fresh, r);
+], Ee = (t, a) => Math.floor(t * a + 0.5);
+function De(t, a) {
+  const l = re[t], c = Ee(l.explore, a), i = a - c, p = Ee(l.fresh, a);
   return e(
-    `每批 ${r} 张：本职 ${i} 张、探索 ${d} 张${c ? `，至少 ${c} 张是画像里没有的新主题` : "，接着讲你正在学和标了「有用」的主题"}`,
-    `${r} per batch: ${i} core, ${d} explore${c ? `, at least ${c} on topics new to your profile` : ", continuing what you are learning and marked useful"}`
+    `每批 ${a} 张：本职 ${i} 张、探索 ${c} 张${p ? `，至少 ${p} 张是画像里没有的新主题` : "，接着讲你正在学和标了「有用」的主题"}`,
+    `${a} per batch: ${i} core, ${c} explore${p ? `, at least ${p} on topics new to your profile` : ", continuing what you are learning and marked useful"}`
   );
 }
 const he = [
@@ -430,133 +447,135 @@ const he = [
   ["fri", "五", "Fr"],
   ["sat", "六", "Sa"],
   ["sun", "日", "Su"]
-], kn = { mon: "MON", tue: "TUE", wed: "WED", thu: "THU", fri: "FRI", sat: "SAT", sun: "SUN" };
-function $n(n, r) {
-  const [l, d] = r.split(":").map((c) => parseInt(c, 10)), i = n.length === 7 ? "*" : he.filter(([c]) => n.includes(c)).map(([c]) => kn[c]).join(",");
-  return `${d} ${l} * * ${i}`;
+], zt = { mon: "MON", tue: "TUE", wed: "WED", thu: "THU", fri: "FRI", sat: "SAT", sun: "SUN" };
+function St(t, a) {
+  const [l, c] = a.split(":").map((p) => parseInt(p, 10)), i = t.length === 7 ? "*" : he.filter(([p]) => t.includes(p)).map(([p]) => zt[p]).join(",");
+  return `${c} ${l} * * ${i}`;
 }
-function Ee() {
+function Ne() {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
   } catch {
     return "";
   }
 }
-const M = {
+const j = {
   width: "100%",
   boxSizing: "border-box",
   borderRadius: 10,
-  border: `1px solid ${a.border}`,
+  border: `1px solid ${r.border}`,
   padding: "8px 10px",
   fontSize: 13.5,
   lineHeight: 1.5,
   background: "transparent",
-  color: a.text,
+  color: r.text,
   fontFamily: "inherit"
 };
-function vn(n) {
-  const [r, l] = k(null), [d, i] = k(""), c = K(async () => {
+function _t(t) {
+  const [a, l] = k(null), [c, i] = k(""), p = F(async () => {
     try {
-      const h = await n.get(we), w = (h == null ? void 0 : h.jobs) || [];
-      l(w.find((z) => z.name === pn) || w.find((z) => z.app === "zpd-daily") || null), i("");
-    } catch (h) {
-      i(String((h == null ? void 0 : h.message) || h));
+      const d = await t.get(ke), w = (d == null ? void 0 : d.jobs) || [];
+      l(w.find((x) => x.name === yt) || w.find((x) => x.app === "zpd-daily") || null), i("");
+    } catch (d) {
+      i(String((d == null ? void 0 : d.message) || d));
     }
-  }, [n]);
-  re(() => {
-    c();
-  }, [c]);
-  const [m, C] = k(!1), p = m || !!(r != null && r.is_running), b = be(null), v = be(!1);
-  re(() => {
+  }, [t]);
+  ae(() => {
+    p();
+  }, [p]);
+  const [m, C] = k(!1), h = m || !!(a != null && a.is_running), b = be(null), v = be(!1);
+  ae(() => {
     var w;
-    if (p ? v.current = !0 : v.current && (v.current = !1, (w = b.current) == null || w.call(b)), !p) return;
-    const h = setInterval(c, 1e4);
-    return () => clearInterval(h);
-  }, [p, c]);
-  const g = K(async (h) => {
-    if (!r) throw new Error(d || e("没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。", "This app's scheduled job was not found. Approve the new permissions on the app's detail page, then try again."));
+    if (h ? v.current = !0 : v.current && (v.current = !1, (w = b.current) == null || w.call(b)), !h) return;
+    const d = setInterval(p, 1e4);
+    return () => clearInterval(d);
+  }, [h, p]);
+  const z = F(async (d) => {
+    if (!a) throw new Error(c || e("没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。", "This app's scheduled job was not found. Approve the new permissions on the app's detail page, then try again."));
     C(!0);
     try {
-      await n.post(`${we}/${encodeURIComponent(r.id)}/run`, {}), b.current = h || null, setTimeout(async () => {
-        await c(), C(!1);
+      await t.post(`${ke}/${encodeURIComponent(a.id)}/run`, {}), b.current = d || null, setTimeout(async () => {
+        await p(), C(!1);
       }, 4e3);
     } catch (w) {
       throw C(!1), w;
     }
-  }, [n, r, d, c]);
-  return { job: r, err: d, reload: c, running: p, run: g };
+  }, [t, a, c, p]);
+  return { job: a, err: c, reload: p, running: h, run: z };
 }
-function ne({ icon: n, title: r, hint: l, children: d }) {
-  return /* @__PURE__ */ o("section", { style: { ...W, display: "grid", gap: 12 }, children: [
+function Z({ icon: t, title: a, hint: l, children: c }) {
+  return /* @__PURE__ */ o("section", { style: { ...N, display: "grid", gap: 12 }, children: [
     /* @__PURE__ */ o("header", { style: { display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ t("span", { style: { alignSelf: "center", display: "grid", color: a.accent }, children: n }),
-      /* @__PURE__ */ t("h3", { style: { margin: 0, fontSize: 15.5, color: a.strong }, children: r }),
-      l && /* @__PURE__ */ t("span", { style: u, children: l })
+      /* @__PURE__ */ n("span", { style: { alignSelf: "center", display: "grid", color: r.accent }, children: t }),
+      /* @__PURE__ */ n("h3", { style: { margin: 0, fontSize: 15.5, color: r.strong }, children: a }),
+      l && /* @__PURE__ */ n("span", { style: u, children: l })
     ] }),
-    d
+    c
   ] });
 }
-function Cn({ api: n, cron: r, settings: l, onSaved: d, notify: i }) {
-  var Se;
-  const c = (l == null ? void 0 : l.schedule) || {}, [m, C] = k((l == null ? void 0 : l.explore_level) ?? 3), [p, b] = k((l == null ? void 0 : l.cards) ?? 3), [v, g] = k((l == null ? void 0 : l.language) || "auto"), [h, w] = k(c.days || he.map(([s]) => s)), [z, f] = k(c.time || "07:00"), [S, G] = k((l == null ? void 0 : l.name) || ""), [F, Y] = k((l == null ? void 0 : l.role) || ""), [E, ae] = k((l == null ? void 0 : l.curious) || ""), [q, le] = k((l == null ? void 0 : l.style) || ""), [J, ie] = k((l == null ? void 0 : l.notes_dir) || ""), [Q, oe] = k(((l == null ? void 0 : l.search_terms) || []).join("，")), [V, se] = k(((l == null ? void 0 : l.areas) || []).map((s) => `${s.label}：${(s.keywords || []).join("，")}`).join(`
-`)), [D, B] = k(""), X = (s) => s.split(/[,，、;；]/).map((x) => x.trim()).filter(Boolean), P = async (s, x) => {
+function Tt({ api: t, cron: a, settings: l, onSaved: c, notify: i }) {
+  var Te;
+  const p = (l == null ? void 0 : l.schedule) || {}, [m, C] = k((l == null ? void 0 : l.explore_level) ?? 3), [h, b] = k((l == null ? void 0 : l.cards) ?? 3), [v, z] = k((l == null ? void 0 : l.language) || "auto"), [d, w] = k((l == null ? void 0 : l.classic) ?? 1), [x, g] = k(p.days || he.map(([s]) => s)), [S, G] = k(p.time || "07:00"), [Y, q] = k((l == null ? void 0 : l.name) || ""), [P, le] = k((l == null ? void 0 : l.role) || ""), [J, ie] = k((l == null ? void 0 : l.curious) || ""), [Q, oe] = k((l == null ? void 0 : l.style) || ""), [V, se] = k((l == null ? void 0 : l.notes_dir) || ""), [X, de] = k(((l == null ? void 0 : l.search_terms) || []).join("，")), [ee, ce] = k(((l == null ? void 0 : l.areas) || []).map((s) => `${s.label}：${(s.keywords || []).join("，")}`).join(`
+`)), [W, B] = k(""), te = (s) => s.split(/[,，、;；]/).map((f) => f.trim()).filter(Boolean), E = async (s, f) => {
     B(s);
     try {
-      const _ = await n.post(cn, x);
+      const _ = await t.post(gt, f);
       if (_ && _.ok === !1) throw new Error(_.error || e("保存失败", "Save failed"));
-      return d(), !0;
+      return c(), !0;
     } catch (_) {
       return i(`${e("保存失败", "Save failed")}: ${String((_ == null ? void 0 : _.message) || _)}`), !1;
     } finally {
       B("");
     }
-  }, de = async (s) => {
-    C(s), await P("level", { explore_level: s }) && i(e(`探索档位改为 ${s}：${te[s].label}。下一次推荐开始生效。`, `Exploration set to ${s}: ${te[s].label}. Applies from the next batch.`));
-  }, ce = async (s) => {
-    g(s), await P("lang", { language: s });
   }, y = async (s) => {
-    b(s), await P("cards", { cards: s }) && i(e(`每批改为 ${s} 张。下一批开始生效。`, `${s} cards per batch from the next batch.`));
-  }, L = async () => {
-    if (!h.length) {
+    C(s), await E("level", { explore_level: s }) && i(e(`探索档位改为 ${s}：${re[s].label}。下一次推荐开始生效。`, `Exploration set to ${s}: ${re[s].label}. Applies from the next batch.`));
+  }, I = async (s) => {
+    w(s), await E("classic", { classic: s }) && i(e(`每批至少 ${s} 张经典理论。下一批开始生效。`, `At least ${s} classic theory card(s) per batch from the next batch.`));
+  }, M = async (s) => {
+    z(s), await E("lang", { language: s });
+  }, A = async (s) => {
+    b(s), await E("cards", { cards: s }) && i(e(`每批改为 ${s} 张。下一批开始生效。`, `${s} cards per batch from the next batch.`));
+  }, $ = async () => {
+    if (!x.length) {
       i(e("至少选一天", "Pick at least one day"));
       return;
     }
     B("schedule");
-    const s = Ee();
+    const s = Ne();
     try {
-      if (!r.job) throw new Error(e("没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。", "This app's scheduled job was not found. Approve the new permissions on the app's detail page, then try again."));
-      await n.patch(`${we}/${encodeURIComponent(r.job.id)}`, { cron: $n(h, z), timezone: s }), await P("schedule", { schedule: { days: h, time: z, timezone: s, job_id: r.job.id } }), await r.reload(), i(e("定时已更新", "Schedule updated"));
-    } catch (x) {
-      i(`${e("定时更新失败", "Schedule update failed")}: ${String((x == null ? void 0 : x.message) || x)}`);
+      if (!a.job) throw new Error(e("没有找到这个 app 的定时任务。请到 app 详情页批准新权限后再试。", "This app's scheduled job was not found. Approve the new permissions on the app's detail page, then try again."));
+      await t.patch(`${ke}/${encodeURIComponent(a.job.id)}`, { cron: St(x, S), timezone: s }), await E("schedule", { schedule: { days: x, time: S, timezone: s, job_id: a.job.id } }), await a.reload(), i(e("定时已更新", "Schedule updated"));
+    } catch (f) {
+      i(`${e("定时更新失败", "Schedule update failed")}: ${String((f == null ? void 0 : f.message) || f)}`);
     } finally {
       B("");
     }
-  }, N = async () => {
+  }, Ue = async () => {
     try {
-      await r.run(d), i(e("已开始生成，完成后新卡片会出现在「今日」", "Generating. New cards will appear in Today when done."));
+      await a.run(c), i(e("已开始生成，完成后新卡片会出现在「今日」", "Generating. New cards will appear in Today when done."));
     } catch (s) {
       i(`${e("启动失败", "Could not start")}: ${String((s == null ? void 0 : s.message) || s)}`);
     }
-  }, A = async () => {
-    const s = V.split(`
-`).map((x) => x.trim()).filter(Boolean).map((x, _) => {
-      const [R, ye = ""] = x.split(/[:：]/);
-      return { key: (R.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `area${_ + 1}`).slice(0, 24), label: R.trim(), keywords: X(ye) };
+  }, Oe = async () => {
+    const s = ee.split(`
+`).map((f) => f.trim()).filter(Boolean).map((f, _) => {
+      const [D, ye = ""] = f.split(/[:：]/);
+      return { key: (D.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `area${_ + 1}`).slice(0, 24), label: D.trim(), keywords: te(ye) };
     });
-    await P("profile", { name: S, role: F, curious: E, style: q, notes_dir: J, search_terms: X(Q), areas: s }) && i(e("已保存。画像会在下一次定时运行时按这些信息更新。", "Saved. Your profile will be updated from this on the next run."));
-  }, $ = (Se = r.job) != null && Se.next_run_ts ? U(new Date(r.job.next_run_ts * 1e3).toISOString()) : "";
+    await E("profile", { name: Y, role: P, curious: J, style: Q, notes_dir: V, search_terms: te(X), areas: s }) && i(e("已保存。画像会在下一次定时运行时按这些信息更新。", "Saved. Your profile will be updated from this on the next run."));
+  }, _e = (Te = a.job) != null && Te.next_run_ts ? O(new Date(a.job.next_run_ts * 1e3).toISOString()) : "";
   return /* @__PURE__ */ o("div", { style: { display: "grid", gap: 14 }, children: [
-    /* @__PURE__ */ o(ne, { icon: /* @__PURE__ */ t($e, { size: 16 }), title: e("探索与利用", "Explore vs. exploit"), hint: e("像强化学习一样：利用是接着讲你在学的，探索是带你去没去过的地方。", "As in reinforcement learning: exploit builds on what you are learning; explore takes you somewhere new."), children: [
-      /* @__PURE__ */ t("div", { style: { display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 8 }, role: "radiogroup", "aria-label": e("探索档位", "Exploration level"), children: te.map((s) => {
-        const x = s.n === m;
+    /* @__PURE__ */ o(Z, { icon: /* @__PURE__ */ n($e, { size: 16 }), title: e("探索与利用", "Explore vs. exploit"), hint: e("像强化学习一样：利用是接着讲你在学的，探索是带你去没去过的地方。", "As in reinforcement learning: exploit builds on what you are learning; explore takes you somewhere new."), children: [
+      /* @__PURE__ */ n("div", { style: { display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 8 }, role: "radiogroup", "aria-label": e("探索档位", "Exploration level"), children: re.map((s) => {
+        const f = s.n === m;
         return /* @__PURE__ */ o(
           "button",
           {
             type: "button",
             role: "radio",
-            "aria-checked": x,
-            onClick: () => de(s.n),
-            disabled: !!D,
+            "aria-checked": f,
+            onClick: () => y(s.n),
+            disabled: !!W,
             style: {
               display: "grid",
               gap: 4,
@@ -564,34 +583,60 @@ function Cn({ api: n, cron: r, settings: l, onSaved: d, notify: i }) {
               borderRadius: 12,
               cursor: "pointer",
               textAlign: "center",
-              border: `1px solid ${x ? a.accent : a.border}`,
-              background: x ? I(a.accent, 16) : "transparent",
-              color: x ? a.accent : a.text
+              border: `1px solid ${f ? r.accent : r.border}`,
+              background: f ? L(r.accent, 16) : "transparent",
+              color: f ? r.accent : r.text
             },
             children: [
-              /* @__PURE__ */ t("span", { style: { fontSize: 20, fontWeight: 750 }, children: s.n }),
-              /* @__PURE__ */ t("span", { style: { fontSize: 12, fontWeight: 600 }, children: s.label })
+              /* @__PURE__ */ n("span", { style: { fontSize: 20, fontWeight: 750 }, children: s.n }),
+              /* @__PURE__ */ n("span", { style: { fontSize: 12, fontWeight: 600 }, children: s.label })
             ]
           },
           s.n
         );
       }) }),
       /* @__PURE__ */ o("div", { style: { display: "flex", justifyContent: "space-between", ...u }, children: [
-        /* @__PURE__ */ t("span", { children: e("← 利用（exploitation）", "← Exploitation") }),
-        /* @__PURE__ */ t("span", { children: e("探索（exploration）→", "Exploration →") })
+        /* @__PURE__ */ n("span", { children: e("← 利用（exploitation）", "← Exploitation") }),
+        /* @__PURE__ */ n("span", { children: e("探索（exploration）→", "Exploration →") })
       ] }),
-      /* @__PURE__ */ t("p", { style: { margin: 0, fontSize: 14, color: a.strong }, children: e(`当前 ${m} 档：${We(m, p)}。默认 3 档。`, `Level ${m}: ${We(m, p)}. Default is 3.`) })
+      /* @__PURE__ */ n("p", { style: { margin: 0, fontSize: 14, color: r.strong }, children: e(`当前 ${m} 档：${De(m, h)}。默认 3 档。`, `Level ${m}: ${De(m, h)}. Default is 3.`) })
     ] }),
-    /* @__PURE__ */ t(ne, { icon: /* @__PURE__ */ t(ke, { size: 16 }), title: e("语言", "Language"), hint: e("界面语言。「自动」跟随 Kiro Crew 的界面语言。卡片和学习对话的语言按「关于你」里的表达偏好。", "App language. Auto follows the Kiro Crew UI language. Cards and the chat follow the writing style under About you."), children: /* @__PURE__ */ t("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, role: "radiogroup", "aria-label": e("语言", "Language"), children: [["auto", e("自动", "Auto")], ["zh", "中文"], ["en", "English"]].map(([s, x]) => {
+    /* @__PURE__ */ n(Z, { icon: /* @__PURE__ */ n(rt, { size: 16 }), title: e("经典理论", "Classic theories"), hint: e("每批里至少几张来自其他学科的经典理论（经济学、认知心理学、生态学、组织理论等），不是新闻。它们算在探索卡片里，所以 0 档完全利用时没有。默认 1 张。", "How many cards per batch are classic theories from other fields (economics, cognitive psychology, ecology, organization theory and more) rather than news. They count as exploration cards, so level 0 has none. Default is 1."), children: /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, role: "radiogroup", "aria-label": e("经典理论", "Classic theories"), children: [0, 1, 2, 3].map((s) => {
+      const f = s === d;
+      return /* @__PURE__ */ n(
+        "button",
+        {
+          type: "button",
+          role: "radio",
+          "aria-checked": f,
+          onClick: () => I(s),
+          disabled: !!W,
+          style: {
+            width: 44,
+            height: 36,
+            borderRadius: 10,
+            cursor: "pointer",
+            fontSize: 14.5,
+            fontWeight: f ? 700 : 500,
+            border: `1px solid ${f ? r.accent : r.border}`,
+            background: f ? L(r.accent, 16) : "transparent",
+            color: f ? r.accent : r.text
+          },
+          children: s
+        },
+        s
+      );
+    }) }) }),
+    /* @__PURE__ */ n(Z, { icon: /* @__PURE__ */ n(we, { size: 16 }), title: e("语言", "Language"), hint: e("界面语言。「自动」跟随 Kiro Crew 的界面语言。卡片和学习对话的语言按「关于你」里的表达偏好。", "App language. Auto follows the Kiro Crew UI language. Cards and the chat follow the writing style under About you."), children: /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, role: "radiogroup", "aria-label": e("语言", "Language"), children: [["auto", e("自动", "Auto")], ["zh", "中文"], ["en", "English"]].map(([s, f]) => {
       const _ = s === v;
-      return /* @__PURE__ */ t(
+      return /* @__PURE__ */ n(
         "button",
         {
           type: "button",
           role: "radio",
           "aria-checked": _,
-          onClick: () => ce(s),
-          disabled: !!D,
+          onClick: () => M(s),
+          disabled: !!W,
           style: {
             height: 34,
             padding: "0 14px",
@@ -599,306 +644,306 @@ function Cn({ api: n, cron: r, settings: l, onSaved: d, notify: i }) {
             cursor: "pointer",
             fontSize: 13.5,
             fontWeight: _ ? 650 : 500,
-            border: `1px solid ${_ ? a.accent : a.border}`,
-            background: _ ? I(a.accent, 16) : "transparent",
-            color: _ ? a.accent : a.text
+            border: `1px solid ${_ ? r.accent : r.border}`,
+            background: _ ? L(r.accent, 16) : "transparent",
+            color: _ ? r.accent : r.text
           },
-          children: x
+          children: f
         },
         s
       );
     }) }) }),
-    /* @__PURE__ */ o(ne, { icon: /* @__PURE__ */ t(xe, { size: 16 }), title: e("每批几张", "Cards per batch"), hint: e("定时推送和「再来一批」都按这个数生成。默认 3 张。", "Used by scheduled runs and More. Default is 3."), children: [
-      /* @__PURE__ */ t("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, role: "radiogroup", "aria-label": e("每批条数", "Cards per batch"), children: [1, 2, 3, 4, 5, 6, 7, 8].map((s) => {
-        const x = s === p;
-        return /* @__PURE__ */ t(
+    /* @__PURE__ */ o(Z, { icon: /* @__PURE__ */ n(xe, { size: 16 }), title: e("每批几张", "Cards per batch"), hint: e("定时推送和「再来一批」都按这个数生成。默认 3 张。", "Used by scheduled runs and More. Default is 3."), children: [
+      /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, role: "radiogroup", "aria-label": e("每批条数", "Cards per batch"), children: [1, 2, 3, 4, 5, 6, 7, 8].map((s) => {
+        const f = s === h;
+        return /* @__PURE__ */ n(
           "button",
           {
             type: "button",
             role: "radio",
-            "aria-checked": x,
-            onClick: () => y(s),
-            disabled: !!D,
+            "aria-checked": f,
+            onClick: () => A(s),
+            disabled: !!W,
             style: {
               width: 44,
               height: 36,
               borderRadius: 10,
               cursor: "pointer",
               fontSize: 14.5,
-              fontWeight: x ? 700 : 500,
-              border: `1px solid ${x ? a.accent : a.border}`,
-              background: x ? I(a.accent, 16) : "transparent",
-              color: x ? a.accent : a.text
+              fontWeight: f ? 700 : 500,
+              border: `1px solid ${f ? r.accent : r.border}`,
+              background: f ? L(r.accent, 16) : "transparent",
+              color: f ? r.accent : r.text
             },
             children: s
           },
           s
         );
       }) }),
-      /* @__PURE__ */ t("p", { style: { ...u, margin: 0 }, children: e("张数越多，每次生成越久。一批 5 张以上通常要 10 分钟以上。", "More cards take longer. 5 or more usually take over 10 minutes.") })
+      /* @__PURE__ */ n("p", { style: { ...u, margin: 0 }, children: e("张数越多，每次生成越久。一批 5 张以上通常要 10 分钟以上。", "More cards take longer. 5 or more usually take over 10 minutes.") })
     ] }),
-    /* @__PURE__ */ o(ne, { icon: /* @__PURE__ */ t(en, { size: 16 }), title: e("什么时候推送", "When to deliver"), hint: $ ? `${e("下次运行", "Next run")}: ${$}` : r.job ? "" : r.err ? `${e("读不到定时任务", "Cannot read the scheduled job")}: ${r.err}` : e("正在读取定时任务…", "Reading the scheduled job…"), children: [
+    /* @__PURE__ */ o(Z, { icon: /* @__PURE__ */ n(lt, { size: 16 }), title: e("什么时候推送", "When to deliver"), hint: _e ? `${e("下次运行", "Next run")}: ${_e}` : a.job ? "" : a.err ? `${e("读不到定时任务", "Cannot read the scheduled job")}: ${a.err}` : e("正在读取定时任务…", "Reading the scheduled job…"), children: [
       /* @__PURE__ */ o("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-        /* @__PURE__ */ t("span", { style: { ...u, marginRight: 4 }, children: e("每周", "Every") }),
-        he.map(([s, x, _]) => {
-          const R = h.includes(s);
-          return /* @__PURE__ */ t(
+        /* @__PURE__ */ n("span", { style: { ...u, marginRight: 4 }, children: e("每周", "Every") }),
+        he.map(([s, f, _]) => {
+          const D = x.includes(s);
+          return /* @__PURE__ */ n(
             "button",
             {
               type: "button",
-              "aria-pressed": R,
-              onClick: () => w(R ? h.filter((ye) => ye !== s) : [...h, s]),
+              "aria-pressed": D,
+              onClick: () => g(D ? x.filter((ye) => ye !== s) : [...x, s]),
               style: {
                 width: 36,
                 height: 32,
                 borderRadius: 9,
                 cursor: "pointer",
                 fontSize: 13.5,
-                fontWeight: R ? 650 : 500,
-                border: `1px solid ${R ? a.accent : a.border}`,
-                background: R ? I(a.accent, 16) : "transparent",
-                color: R ? a.accent : a.text
+                fontWeight: D ? 650 : 500,
+                border: `1px solid ${D ? r.accent : r.border}`,
+                background: D ? L(r.accent, 16) : "transparent",
+                color: D ? r.accent : r.text
               },
-              children: e(x, _)
+              children: e(f, _)
             },
             s
           );
         }),
-        /* @__PURE__ */ t(T, { color: a.muted, title: e("每天", "Daily"), onClick: () => w(he.map(([s]) => s)), children: e("每天", "Daily") }),
-        /* @__PURE__ */ t(T, { color: a.muted, title: e("工作日", "Weekdays"), onClick: () => w(["mon", "tue", "wed", "thu", "fri"]), children: e("工作日", "Weekdays") }),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ n(T, { color: r.muted, title: e("每天", "Daily"), onClick: () => g(he.map(([s]) => s)), children: e("每天", "Daily") }),
+        /* @__PURE__ */ n(T, { color: r.muted, title: e("工作日", "Weekdays"), onClick: () => g(["mon", "tue", "wed", "thu", "fri"]), children: e("工作日", "Weekdays") }),
+        /* @__PURE__ */ n(
           "input",
           {
             type: "time",
-            value: z,
-            onChange: (s) => f(s.target.value),
+            value: S,
+            onChange: (s) => G(s.target.value),
             "aria-label": e("时间", "Time"),
-            style: { ...M, width: 120, marginLeft: 8 }
+            style: { ...j, width: 120, marginLeft: 8 }
           }
         ),
-        /* @__PURE__ */ t("span", { style: u, children: Ee() })
+        /* @__PURE__ */ n("span", { style: u, children: Ne() })
       ] }),
       /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-        /* @__PURE__ */ o(T, { color: a.accent, title: e("保存定时", "Save schedule"), onClick: L, active: D === "schedule", children: [
-          /* @__PURE__ */ t(Te, { size: 14 }),
+        /* @__PURE__ */ o(T, { color: r.accent, title: e("保存定时", "Save schedule"), onClick: $, active: W === "schedule", children: [
+          /* @__PURE__ */ n(Le, { size: 14 }),
           e("保存定时", "Save schedule")
         ] }),
-        /* @__PURE__ */ o(T, { color: a.ok, title: e("现在就生成一次", "Generate now"), onClick: N, active: r.running, children: [
-          r.running ? /* @__PURE__ */ t(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ t(Xe, { size: 14 }),
-          r.running ? e("正在生成…", "Generating…") : e("现在生成一次", "Generate now")
+        /* @__PURE__ */ o(T, { color: r.ok, title: e("现在就生成一次", "Generate now"), onClick: Ue, active: a.running, children: [
+          a.running ? /* @__PURE__ */ n(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ n(at, { size: 14 }),
+          a.running ? e("正在生成…", "Generating…") : e("现在生成一次", "Generate now")
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ o(ne, { icon: /* @__PURE__ */ t(xe, { size: 16 }), title: e("关于你", "About you"), hint: e(
-      `都可以不填：定时 agent 每次运行都会按 Kiro Crew 的 memory、过往对话、你的阅读记录和学习对话自动更新这里，改动记在「我的画像」的更新记录里。${l != null && l.agent_edited_at ? `上次由 agent 更新：${U(l.agent_edited_at)}。` : ""}你手动改过的字段，agent 14 天内不动。`,
-      `All optional: on every run the agent updates this from your Kiro Crew memory, past chats, reading history and the learning chat; each change is logged under My profile.${l != null && l.agent_edited_at ? ` Last updated by the agent: ${U(l.agent_edited_at)}.` : ""} Fields you edit by hand are left alone for 14 days.`
+    /* @__PURE__ */ o(Z, { icon: /* @__PURE__ */ n(xe, { size: 16 }), title: e("关于你", "About you"), hint: e(
+      `都可以不填：定时 agent 每次运行都会按 Kiro Crew 的 memory、过往对话、你的阅读记录和学习对话自动更新这里，改动记在「我的画像」的更新记录里。${l != null && l.agent_edited_at ? `上次由 agent 更新：${O(l.agent_edited_at)}。` : ""}你手动改过的字段，agent 14 天内不动。`,
+      `All optional: on every run the agent updates this from your Kiro Crew memory, past chats, reading history and the learning chat; each change is logged under My profile.${l != null && l.agent_edited_at ? ` Last updated by the agent: ${O(l.agent_edited_at)}.` : ""} Fields you edit by hand are left alone for 14 days.`
     ), children: [
       /* @__PURE__ */ o("div", { style: { display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))" }, children: [
         /* @__PURE__ */ o("label", { style: { display: "grid", gap: 4, ...u }, children: [
           e("称呼", "Name"),
-          /* @__PURE__ */ t("input", { style: M, value: S, onChange: (s) => G(s.target.value), placeholder: e("例如：小林", "e.g. Alex") })
+          /* @__PURE__ */ n("input", { style: j, value: Y, onChange: (s) => q(s.target.value), placeholder: e("例如：小林", "e.g. Alex") })
         ] }),
         /* @__PURE__ */ o("label", { style: { display: "grid", gap: 4, ...u }, children: [
           e("你的笔记或周报目录（可选，本机路径）", "Notes or weekly-report folder (optional, local path)"),
-          /* @__PURE__ */ t("input", { style: M, value: J, onChange: (s) => ie(s.target.value), placeholder: e("例如：~/notes/weekly", "e.g. ~/notes/weekly") })
+          /* @__PURE__ */ n("input", { style: j, value: V, onChange: (s) => se(s.target.value), placeholder: e("例如：~/notes/weekly", "e.g. ~/notes/weekly") })
         ] })
       ] }),
       /* @__PURE__ */ o("label", { style: { display: "grid", gap: 4, ...u }, children: [
         e("你的工作（一两句）", "Your work (a sentence or two)"),
-        /* @__PURE__ */ t("textarea", { style: M, rows: 2, value: F, onChange: (s) => Y(s.target.value), placeholder: e("例如：后端工程师，负责支付系统，最近在做服务拆分", "e.g. Backend engineer on a payments system, splitting it into services") })
+        /* @__PURE__ */ n("textarea", { style: j, rows: 2, value: P, onChange: (s) => le(s.target.value), placeholder: e("例如：后端工程师，负责支付系统，最近在做服务拆分", "e.g. Backend engineer on a payments system, splitting it into services") })
       ] }),
       /* @__PURE__ */ o("label", { style: { display: "grid", gap: 4, ...u }, children: [
         e("表达偏好（卡片和学习对话都按这个写；留空时 agent 按你平时的说法总结）", "Writing style (cards and the chat follow it; left empty, the agent infers it from how you write)"),
-        /* @__PURE__ */ t("input", { style: M, value: q, onChange: (s) => le(s.target.value), placeholder: e("例如：中文，技术词保留英文，句子短", "e.g. English, plain words, short sentences") })
+        /* @__PURE__ */ n("input", { style: j, value: Q, onChange: (s) => oe(s.target.value), placeholder: e("例如：中文，技术词保留英文，句子短", "e.g. English, plain words, short sentences") })
       ] }),
       /* @__PURE__ */ o("label", { style: { display: "grid", gap: 4, ...u }, children: [
         e("本职领域（一行一个，格式「名称：关键词，关键词」）", 'Work areas (one per line, "Name: keyword, keyword")'),
-        /* @__PURE__ */ t("textarea", { style: M, rows: 4, value: V, onChange: (s) => se(s.target.value), placeholder: e(`支付系统：payment，清结算，对账
+        /* @__PURE__ */ n("textarea", { style: j, rows: 4, value: ee, onChange: (s) => ce(s.target.value), placeholder: e(`支付系统：payment，清结算，对账
 微服务：service mesh，gRPC，拆分`, `Payments: payment, settlement, reconciliation
 Microservices: service mesh, gRPC`) })
       ] }),
       /* @__PURE__ */ o("div", { style: { display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))" }, children: [
         /* @__PURE__ */ o("label", { style: { display: "grid", gap: 4, ...u }, children: [
           e("想去的方向", "Where you want to go"),
-          /* @__PURE__ */ t("input", { style: M, value: E, onChange: (s) => ae(s.target.value), placeholder: e("例如：认知科学、组织设计、经济学", "e.g. cognitive science, org design, economics") })
+          /* @__PURE__ */ n("input", { style: j, value: J, onChange: (s) => ie(s.target.value), placeholder: e("例如：认知科学、组织设计、经济学", "e.g. cognitive science, org design, economics") })
         ] }),
         /* @__PURE__ */ o("label", { style: { display: "grid", gap: 4, ...u }, children: [
           e("新闻搜索词（逗号分隔）", "News search terms (comma-separated)"),
-          /* @__PURE__ */ t("input", { style: M, value: Q, onChange: (s) => oe(s.target.value), placeholder: e("例如：OpenAI，Kubernetes", "e.g. OpenAI, Kubernetes") })
+          /* @__PURE__ */ n("input", { style: j, value: X, onChange: (s) => de(s.target.value), placeholder: e("例如：OpenAI，Kubernetes", "e.g. OpenAI, Kubernetes") })
         ] })
       ] }),
-      /* @__PURE__ */ t("div", { children: /* @__PURE__ */ o(T, { color: a.accent, title: e("保存", "Save"), onClick: A, active: D === "profile", children: [
-        /* @__PURE__ */ t(Te, { size: 14 }),
+      /* @__PURE__ */ n("div", { children: /* @__PURE__ */ o(T, { color: r.accent, title: e("保存", "Save"), onClick: Oe, active: W === "profile", children: [
+        /* @__PURE__ */ n(Le, { size: 14 }),
         e("保存", "Save")
       ] }) })
     ] })
   ] });
 }
-function zn({ log: n }) {
-  return /* @__PURE__ */ o("section", { style: W, children: [
+function At({ log: t }) {
+  return /* @__PURE__ */ o("section", { style: N, children: [
     /* @__PURE__ */ o("header", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }, children: [
-      /* @__PURE__ */ t(rn, { size: 15, color: a.accent }),
-      /* @__PURE__ */ t("h3", { style: { margin: 0, fontSize: 15.5, color: a.strong }, children: e("画像更新记录", "Profile updates") }),
-      /* @__PURE__ */ t("span", { style: { ...u, marginLeft: "auto" }, children: e("每次定时运行时，agent 按 Kiro Crew 历史、阅读记录和学习对话更新", "Updated by the agent on each run, from your Kiro Crew history, reading and the chat") })
+      /* @__PURE__ */ n(st, { size: 15, color: r.accent }),
+      /* @__PURE__ */ n("h3", { style: { margin: 0, fontSize: 15.5, color: r.strong }, children: e("画像更新记录", "Profile updates") }),
+      /* @__PURE__ */ n("span", { style: { ...u, marginLeft: "auto" }, children: e("每次定时运行时，agent 按 Kiro Crew 历史、阅读记录和学习对话更新", "Updated by the agent on each run, from your Kiro Crew history, reading and the chat") })
     ] }),
-    !n.length && /* @__PURE__ */ t("p", { style: { ...u, margin: 0 }, children: e("还没有更新记录。下一次运行会写下第一条。", "No updates yet. The next run will write the first one.") }),
-    n.map((r, l) => /* @__PURE__ */ o("details", { open: l === 0, style: { padding: "8px 0", borderTop: `1px solid ${a.border}` }, children: [
-      /* @__PURE__ */ o("summary", { style: { cursor: "pointer", fontSize: 13.5, lineHeight: 1.55, color: a.text, listStyle: "none" }, children: [
-        /* @__PURE__ */ t("span", { style: { ...u, marginRight: 8 }, children: U(r.at) }),
-        r.summary,
-        /* @__PURE__ */ t("span", { style: { ...u, marginLeft: 6 }, children: e(`${(r.changes || []).length} 处变化`, `${(r.changes || []).length} changes`) })
+    !t.length && /* @__PURE__ */ n("p", { style: { ...u, margin: 0 }, children: e("还没有更新记录。下一次运行会写下第一条。", "No updates yet. The next run will write the first one.") }),
+    t.map((a, l) => /* @__PURE__ */ o("details", { open: l === 0, style: { padding: "8px 0", borderTop: `1px solid ${r.border}` }, children: [
+      /* @__PURE__ */ o("summary", { style: { cursor: "pointer", fontSize: 13.5, lineHeight: 1.55, color: r.text, listStyle: "none" }, children: [
+        /* @__PURE__ */ n("span", { style: { ...u, marginRight: 8 }, children: O(a.at) }),
+        a.summary,
+        /* @__PURE__ */ n("span", { style: { ...u, marginLeft: 6 }, children: e(`${(a.changes || []).length} 处变化`, `${(a.changes || []).length} changes`) })
       ] }),
-      (r.changes || []).length > 0 && /* @__PURE__ */ t("ul", { style: { ...u, margin: "6px 0 0", paddingLeft: 18 }, children: r.changes.map((d, i) => /* @__PURE__ */ t("li", { children: d }, i)) })
+      (a.changes || []).length > 0 && /* @__PURE__ */ n("ul", { style: { ...u, margin: "6px 0 0", paddingLeft: 18 }, children: a.changes.map((c, i) => /* @__PURE__ */ n("li", { children: c }, i)) })
     ] }, l))
   ] });
 }
-function Sn({ p: n, log: r, level: l }) {
+function Lt({ p: t, log: a, level: l }) {
   var i;
-  if (!n) return /* @__PURE__ */ t("p", { style: u, children: e("画像还没有生成。点「再来一批」，agent 会从 Kiro Crew 的历史自动建立。", "No profile yet. Press More and the agent builds it from your Kiro Crew history.") });
-  const d = n.areas || {};
+  if (!t) return /* @__PURE__ */ n("p", { style: u, children: e("画像还没有生成。点「再来一批」，agent 会从 Kiro Crew 的历史自动建立。", "No profile yet. Press More and the agent builds it from your Kiro Crew history.") });
+  const c = t.areas || {};
   return /* @__PURE__ */ o("div", { style: { display: "grid", gap: 14 }, children: [
-    /* @__PURE__ */ o("div", { style: { ...W, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
-      /* @__PURE__ */ t("span", { style: { ...u, marginRight: 4 }, children: e("探索档位", "Exploration") }),
-      /* @__PURE__ */ o(O, { color: a.accent, children: [
-        /* @__PURE__ */ t($e, { size: 12 }),
+    /* @__PURE__ */ o("div", { style: { ...N, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
+      /* @__PURE__ */ n("span", { style: { ...u, marginRight: 4 }, children: e("探索档位", "Exploration") }),
+      /* @__PURE__ */ o(R, { color: r.accent, children: [
+        /* @__PURE__ */ n($e, { size: 12 }),
         l,
         " / 5 · ",
-        (i = te[l]) == null ? void 0 : i.label
+        (i = re[l]) == null ? void 0 : i.label
       ] }),
-      /* @__PURE__ */ t("span", { style: { ...u, marginRight: 12 }, children: e("（在「设置」里调）", "(change it in Settings)") }),
-      /* @__PURE__ */ t("span", { style: { ...u, marginRight: 4 }, children: e("领域", "Areas") }),
-      Object.entries(d).map(([c, m]) => /* @__PURE__ */ o(O, { color: ge[c] || a.muted, children: [
+      /* @__PURE__ */ n("span", { style: { ...u, marginRight: 12 }, children: e("（在「设置」里调）", "(change it in Settings)") }),
+      /* @__PURE__ */ n("span", { style: { ...u, marginRight: 4 }, children: e("领域", "Areas") }),
+      Object.entries(c).map(([p, m]) => /* @__PURE__ */ o(R, { color: ge[p] || r.muted, children: [
         m.explore ? e("探索 · ", "Explore · ") : "",
         m.label
-      ] }, c))
+      ] }, p))
     ] }),
-    /* @__PURE__ */ t(zn, { log: r }),
+    /* @__PURE__ */ n(At, { log: a }),
     /* @__PURE__ */ o("div", { style: { display: "grid", gap: 14, alignItems: "start", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }, children: [
-      /* @__PURE__ */ t(me, { title: e("已掌握", "Mastered"), hint: e("做得好的事。卡片从这里搭桥，不再推。", "What you do well. Cards build from here and do not repeat it."), color: a.ok, items: n.mastered || [], labels: d }),
-      /* @__PURE__ */ t(me, { title: e("正在学", "Learning"), hint: e("最近在问、刚开始做的事。利用卡片主要从这里出。", "What you are asking about or starting. Exploit cards come from here."), color: a.accent, items: n.learning || [], labels: d }),
-      /* @__PURE__ */ t(me, { title: e("太远", "Too far"), hint: e("眼下用不上，暂时不推。", "Not useful yet; skipped for now."), color: a.muted, items: n.far || [], labels: d })
+      /* @__PURE__ */ n(me, { title: e("已掌握", "Mastered"), hint: e("做得好的事。卡片从这里搭桥，不再推。", "What you do well. Cards build from here and do not repeat it."), color: r.ok, items: t.mastered || [], labels: c }),
+      /* @__PURE__ */ n(me, { title: e("正在学", "Learning"), hint: e("最近在问、刚开始做的事。利用卡片主要从这里出。", "What you are asking about or starting. Exploit cards come from here."), color: r.accent, items: t.learning || [], labels: c }),
+      /* @__PURE__ */ n(me, { title: e("太远", "Too far"), hint: e("眼下用不上，暂时不推。", "Not useful yet; skipped for now."), color: r.muted, items: t.far || [], labels: c })
     ] })
   ] });
 }
-function Rn() {
-  var ie, Q, oe, V, se, D, B, X, P, de, ce;
-  const n = je(), r = He();
+function Nt() {
+  var oe, V, se, X, de, ee, ce, W, B, te, E;
+  const t = Ge(), a = Be();
   try {
-    (ie = Z.useLanguageGeneration) == null || ie.call(Z);
+    (oe = K.useLanguageGeneration) == null || oe.call(K);
   } catch {
   }
-  const [l, d] = k("today"), [i, c] = k(null), [m, C] = k(""), [p, b] = k(!1), [v, g] = k(null), h = vn(n), w = K(async () => {
-    var y, L, N, A;
+  const [l, c] = k("today"), [i, p] = k(null), [m, C] = k(""), [h, b] = k(!1), [v, z] = k(null), d = _t(t), w = F(async () => {
+    var y, I, M, A;
     b(!0);
     try {
-      const $ = await n.get(an);
-      j = ((y = $ == null ? void 0 : $.paths) == null ? void 0 : y.app_root) || j, ze = ((L = $ == null ? void 0 : $.settings) == null ? void 0 : L.language) === "zh" || ((N = $ == null ? void 0 : $.settings) == null ? void 0 : N.language) === "en" ? $.settings.language : sn(), H = ((A = $ == null ? void 0 : $.paths) == null ? void 0 : A.data_dir) || H, c($), C("");
+      const $ = await t.get(dt);
+      H = ((y = $ == null ? void 0 : $.paths) == null ? void 0 : y.app_root) || H, Se = ((I = $ == null ? void 0 : $.settings) == null ? void 0 : I.language) === "zh" || ((M = $ == null ? void 0 : $.settings) == null ? void 0 : M.language) === "en" ? $.settings.language : ht(), U = ((A = $ == null ? void 0 : $.paths) == null ? void 0 : A.data_dir) || U, p($), C("");
     } catch ($) {
       C(String(($ == null ? void 0 : $.message) || $));
     } finally {
       b(!1);
     }
-  }, [n]), z = K(async (y, L, N) => {
+  }, [t]), x = F(async (y, I, M) => {
     try {
-      const A = await n.post(ln, { item_id: y, kind: L });
+      const A = await t.post(ct, { item_id: y, kind: I });
       if (A && A.ok === !1) throw new Error(A.error || e("记录失败", "Could not save"));
-      const $ = { read: "unread", unread: "read", useful: "unuseful", unuseful: "useful" };
-      g({ msg: gn(L) || e("已记录", "Saved"), undo: N === void 0 ? () => z(y, $[L], "") : void 0 });
+      const $ = { read: "unread", unread: "read", useful: "unuseful", unuseful: "useful", dislike: "undislike", undislike: "dislike" };
+      z({ msg: bt(I) || e("已记录", "Saved"), undo: M === void 0 ? () => x(y, $[I], "") : void 0 });
     } catch (A) {
-      g({ msg: `${e("记录失败", "Could not save")}: ${String((A == null ? void 0 : A.message) || A)}` });
+      z({ msg: `${e("记录失败", "Could not save")}: ${String((A == null ? void 0 : A.message) || A)}` });
     }
     w();
-  }, [n, w]);
-  re(() => {
-    if (w(), (r == null ? void 0 : r.active) === !1) return;
-    const y = setInterval(w, hn);
+  }, [t, w]);
+  ae(() => {
+    if (w(), (a == null ? void 0 : a.active) === !1) return;
+    const y = setInterval(w, ft);
     return () => clearInterval(y);
-  }, [w, r == null ? void 0 : r.active]), re(() => {
+  }, [w, a == null ? void 0 : a.active]), ae(() => {
     if (!v) return;
-    const y = setTimeout(() => g(null), 6e3);
+    const y = setTimeout(() => z(null), 6e3);
     return () => clearTimeout(y);
   }, [v]);
-  const f = (i == null ? void 0 : i.today) || null, S = (f == null ? void 0 : f.items) || [], G = (i == null ? void 0 : i.profile) || null, F = (G == null ? void 0 : G.areas) || {}, Y = async () => {
+  const g = (i == null ? void 0 : i.today) || null, S = (g == null ? void 0 : g.items) || [], G = (i == null ? void 0 : i.profile) || null, Y = (G == null ? void 0 : G.areas) || {}, q = async () => {
     try {
-      await h.run(() => {
-        w(), g({ msg: e("新的一批到了", "New cards are here") });
-      }), g({ msg: e("正在生成新的一批，通常要几分钟。完成后会自动显示。", "Generating a new batch. This usually takes a few minutes; it shows up when done.") });
+      await d.run(() => {
+        w(), z({ msg: e("新的一批到了", "New cards are here") });
+      }), z({ msg: e("正在生成新的一批，通常要几分钟。完成后会自动显示。", "Generating a new batch. This usually takes a few minutes; it shows up when done.") });
     } catch (y) {
-      g({ msg: `${e("启动失败", "Could not start")}: ${String((y == null ? void 0 : y.message) || y)}` });
+      z({ msg: `${e("启动失败", "Could not start")}: ${String((y == null ? void 0 : y.message) || y)}` });
     }
-  }, E = S.filter((y) => y.read_at).length, ae = S.filter((y) => y.useful_at).length, q = S.filter((y) => y.kind === "explore").length, le = fn(n, ((Q = i == null ? void 0 : i.chat) == null ? void 0 : Q.slot) || "", !!((oe = i == null ? void 0 : i.chat) != null && oe.setup), (y) => g({ msg: y })), J = (y) => le.open({ ...y, date: y.date || (f == null ? void 0 : f.date) });
-  return /* @__PURE__ */ o("div", { style: { height: "100%", display: "flex", minHeight: 0, color: a.text }, children: [
-    /* @__PURE__ */ t("div", { style: { flex: 1, minWidth: 0, overflowY: "auto" }, children: /* @__PURE__ */ o("div", { className: "zpd-page", style: { display: "grid", gap: 16, alignContent: "start", padding: "22px 26px 40px", maxWidth: 1400, margin: "0 auto" }, children: [
-      /* @__PURE__ */ o("div", { style: { ...W, padding: "22px 24px", background: `linear-gradient(135deg, ${I("#30a46c", 12)}, ${I("#4f7bf7", 12)})` }, children: [
+  }, P = S.filter((y) => y.read_at).length, le = S.filter((y) => y.useful_at).length, J = S.filter((y) => y.kind === "explore").length, ie = kt(t, ((V = i == null ? void 0 : i.chat) == null ? void 0 : V.slot) || "", !!((se = i == null ? void 0 : i.chat) != null && se.setup), (y) => z({ msg: y })), Q = (y) => ie.open({ ...y, date: y.date || (g == null ? void 0 : g.date) });
+  return /* @__PURE__ */ o("div", { style: { height: "100%", display: "flex", minHeight: 0, color: r.text }, children: [
+    /* @__PURE__ */ n("div", { style: { flex: 1, minWidth: 0, overflowY: "auto" }, children: /* @__PURE__ */ o("div", { className: "zpd-page", style: { display: "grid", gap: 16, alignContent: "start", padding: "22px 26px 40px", maxWidth: 1400, margin: "0 auto" }, children: [
+      /* @__PURE__ */ o("div", { style: { ...N, padding: "22px 24px", background: `linear-gradient(135deg, ${L("#30a46c", 12)}, ${L("#4f7bf7", 12)})` }, children: [
         /* @__PURE__ */ o("div", { style: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ t(Oe, { size: 20, color: "#30a46c" }),
-          /* @__PURE__ */ t("h1", { style: { margin: 0, fontSize: 20, fontWeight: 700, color: a.strong }, children: "ZPD Daily" }),
+          /* @__PURE__ */ n(Ke, { size: 20, color: "#30a46c" }),
+          /* @__PURE__ */ n("h1", { style: { margin: 0, fontSize: 20, fontWeight: 700, color: r.strong }, children: "ZPD Daily" }),
           /* @__PURE__ */ o("span", { style: u, children: [
-            f ? `${Ne(f.date)}${f.batch > 1 ? e(` 第 ${f.batch} 批`, ` batch ${f.batch}`) : ""} · ${e("更新于", "updated")} ${U(f.generated_at)}` : "",
-            (V = h.job) != null && V.next_run_ts ? `${f ? " · " : ""}${e("下次定时", "next run")} ${U(new Date(h.job.next_run_ts * 1e3).toISOString())}` : ""
+            g ? `${je(g.date)}${g.batch > 1 ? e(` 第 ${g.batch} 批`, ` batch ${g.batch}`) : ""} · ${e("更新于", "updated")} ${O(g.generated_at)}` : "",
+            (X = d.job) != null && X.next_run_ts ? `${g ? " · " : ""}${e("下次定时", "next run")} ${O(new Date(d.job.next_run_ts * 1e3).toISOString())}` : ""
           ] }),
           /* @__PURE__ */ o("span", { style: { marginLeft: "auto", display: "flex", gap: 8 }, children: [
-            /* @__PURE__ */ o(T, { onClick: Y, color: a.ok, title: e("再生成一批新卡片", "Generate a new batch"), active: h.running, children: [
-              h.running ? /* @__PURE__ */ t(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ t(ue, { size: 14 }),
-              h.running ? e("生成中…", "Generating…") : e("再来一批", "More")
+            /* @__PURE__ */ o(T, { onClick: q, color: r.ok, title: e("再生成一批新卡片", "Generate a new batch"), active: d.running, children: [
+              d.running ? /* @__PURE__ */ n(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ n(ue, { size: 14 }),
+              d.running ? e("生成中…", "Generating…") : e("再来一批", "More")
             ] }),
-            /* @__PURE__ */ o(T, { onClick: () => le.open(null), color: a.accent, title: e("打开 ZPD 学习对话", "Open the ZPD learning chat"), children: [
-              /* @__PURE__ */ t(Ge, { size: 14 }),
+            /* @__PURE__ */ o(T, { onClick: () => ie.open(null), color: r.accent, title: e("打开 ZPD 学习对话", "Open the ZPD learning chat"), children: [
+              /* @__PURE__ */ n(Fe, { size: 14 }),
               e("提问", "Ask")
             ] }),
-            /* @__PURE__ */ o(T, { onClick: w, color: a.accent, title: e("重新读取", "Reload"), children: [
-              /* @__PURE__ */ t(_e, { size: 14, style: { animation: p ? "spin 1s linear infinite" : void 0 } }),
+            /* @__PURE__ */ o(T, { onClick: w, color: r.accent, title: e("重新读取", "Reload"), children: [
+              /* @__PURE__ */ n(Ae, { size: 14, style: { animation: h ? "spin 1s linear infinite" : void 0 } }),
               e("重新读取", "Reload")
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ o("p", { style: { margin: "10px 0 0", fontSize: 14.5, lineHeight: 1.7, color: a.strong }, children: [
+        /* @__PURE__ */ o("p", { style: { margin: "10px 0 0", fontSize: 14.5, lineHeight: 1.7, color: r.strong }, children: [
           e(
-            `每批 ${((se = i == null ? void 0 : i.settings) == null ? void 0 : se.cards) ?? 3} 张卡片，直接写出原文里对你是新的部分，不用打开原文也能读完。读完点「已读」，觉得有用点「有用」，以后会多推这一类；看完还想要，点「再来一批」。`,
-            `${((D = i == null ? void 0 : i.settings) == null ? void 0 : D.cards) ?? 3} cards per batch, each telling you what in the source is new to you, so you do not need to open it. Mark Read when done and Useful for more like it; want more now, press More.`
+            `每批 ${((de = i == null ? void 0 : i.settings) == null ? void 0 : de.cards) ?? 3} 张卡片，直接写出原文里对你是新的部分，不用打开原文也能读完。读完点「已读」，觉得有用点「有用」，以后会多推这一类；看完还想要，点「再来一批」。`,
+            `${((ee = i == null ? void 0 : i.settings) == null ? void 0 : ee.cards) ?? 3} cards per batch, each telling you what in the source is new to you, so you do not need to open it. Mark Read when done and Useful for more like it; want more now, press More.`
           ),
-          S.length > 0 && e(` 今天 ${S.length} 张（探索 ${q} 张），已读 ${E} 张，有用 ${ae} 张。`, ` Today: ${S.length} cards (${q} explore), ${E} read, ${ae} useful.`)
+          S.length > 0 && e(` 今天 ${S.length} 张（探索 ${J} 张），已读 ${P} 张，有用 ${le} 张。`, ` Today: ${S.length} cards (${J} explore), ${P} read, ${le} useful.`)
         ] }),
-        (f == null ? void 0 : f.note) && /* @__PURE__ */ t("p", { style: { ...u, margin: "6px 0 0" }, children: f.note })
+        (g == null ? void 0 : g.note) && /* @__PURE__ */ n("p", { style: { ...u, margin: "6px 0 0" }, children: g.note })
       ] }),
       /* @__PURE__ */ o("div", { style: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }, children: [
-        /* @__PURE__ */ t(mn, { value: l, onChange: d }),
-        m && /* @__PURE__ */ o(O, { color: a.danger, children: [
+        /* @__PURE__ */ n(wt, { value: l, onChange: c }),
+        m && /* @__PURE__ */ o(R, { color: r.danger, children: [
           e("读取失败", "Load failed"),
           ": ",
           m
         ] })
       ] }),
       l === "today" && (S.length ? /* @__PURE__ */ o("div", { style: { display: "grid", gap: 16 }, children: [
-        S.map((y) => /* @__PURE__ */ t(Me, { it: y, labels: F, onAsk: J, onMark: (L, N) => z(L, N) }, y.id)),
-        /* @__PURE__ */ o("div", { style: { ...W, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", justifyContent: "center", textAlign: "center", padding: "22px 24px", borderStyle: "dashed" }, children: [
-          /* @__PURE__ */ o("span", { style: { fontSize: 14, color: a.strong }, children: [
-            E >= S.length ? e("这一批都读完了。", "All read in this batch.") : e(`这一批还有 ${S.length - E} 张没读。`, `${S.length - E} left to read in this batch.`),
-            (f == null ? void 0 : f.batch) > 1 ? e(` 今天第 ${f.batch} 批。`, ` Batch ${f.batch} today.`) : ""
+        S.map((y) => /* @__PURE__ */ n(He, { it: y, labels: Y, onAsk: Q, onMark: (I, M) => x(I, M) }, y.id)),
+        /* @__PURE__ */ o("div", { style: { ...N, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", justifyContent: "center", textAlign: "center", padding: "22px 24px", borderStyle: "dashed" }, children: [
+          /* @__PURE__ */ o("span", { style: { fontSize: 14, color: r.strong }, children: [
+            P >= S.length ? e("这一批都读完了。", "All read in this batch.") : e(`这一批还有 ${S.length - P} 张没读。`, `${S.length - P} left to read in this batch.`),
+            (g == null ? void 0 : g.batch) > 1 ? e(` 今天第 ${g.batch} 批。`, ` Batch ${g.batch} today.`) : ""
           ] }),
-          /* @__PURE__ */ o(T, { color: a.accent, title: e("按当前画像、探索档位和每批条数再生成一批", "Generate another batch with your current profile and settings"), onClick: Y, active: h.running, children: [
-            h.running ? /* @__PURE__ */ t(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ t(_e, { size: 14 }),
-            h.running ? e("正在生成新的一批…", "Generating a new batch…") : e("再来一批", "More")
+          /* @__PURE__ */ o(T, { color: r.accent, title: e("按当前画像、探索档位和每批条数再生成一批", "Generate another batch with your current profile and settings"), onClick: q, active: d.running, children: [
+            d.running ? /* @__PURE__ */ n(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ n(Ae, { size: 14 }),
+            d.running ? e("正在生成新的一批…", "Generating a new batch…") : e("再来一批", "More")
           ] }),
-          /* @__PURE__ */ t("span", { style: u, children: e(`当前探索档位 ${((B = i == null ? void 0 : i.settings) == null ? void 0 : B.explore_level) ?? 3}/5，每批 ${((X = i == null ? void 0 : i.settings) == null ? void 0 : X.cards) ?? 3} 张，前面几批会留在「历史」里。`, `Exploration ${((P = i == null ? void 0 : i.settings) == null ? void 0 : P.explore_level) ?? 3}/5, ${((de = i == null ? void 0 : i.settings) == null ? void 0 : de.cards) ?? 3} per batch. Earlier batches stay in History.`) })
+          /* @__PURE__ */ n("span", { style: u, children: e(`当前探索档位 ${((ce = i == null ? void 0 : i.settings) == null ? void 0 : ce.explore_level) ?? 3}/5，每批 ${((W = i == null ? void 0 : i.settings) == null ? void 0 : W.cards) ?? 3} 张，前面几批会留在「历史」里。`, `Exploration ${((B = i == null ? void 0 : i.settings) == null ? void 0 : B.explore_level) ?? 3}/5, ${((te = i == null ? void 0 : i.settings) == null ? void 0 : te.cards) ?? 3} per batch. Earlier batches stay in History.`) })
         ] })
-      ] }) : i ? G ? /* @__PURE__ */ t("p", { style: u, children: e("今天的卡片还没有生成。可以等下一次定时运行，或点上面的「再来一批」。", "No cards yet today. Wait for the next run, or press More above.") }) : /* @__PURE__ */ o("div", { style: { ...W, display: "grid", gap: 10 }, children: [
-        /* @__PURE__ */ t("h3", { style: { margin: 0, fontSize: 16, color: a.strong }, children: e("第一次使用", "Getting started") }),
-        /* @__PURE__ */ t("p", { style: { margin: 0, fontSize: 14, lineHeight: 1.7, color: a.strong }, children: e("不用先填任何东西。点下面的按钮，agent 会从 Kiro Crew 的 memory 和过往对话建立你的学习画像，再给出第一批卡片，通常要几分钟。以后每次运行都会自动更新画像。推送时间和探索档位可以在「设置」里改。", "Nothing to fill in first. Press the button and the agent builds your learner profile from your Kiro Crew memory and past chats, then delivers your first batch; this usually takes a few minutes. Every later run keeps the profile up to date. Change the schedule and exploration level in Settings.") }),
+      ] }) : i ? G ? /* @__PURE__ */ n("p", { style: u, children: e("今天的卡片还没有生成。可以等下一次定时运行，或点上面的「再来一批」。", "No cards yet today. Wait for the next run, or press More above.") }) : /* @__PURE__ */ o("div", { style: { ...N, display: "grid", gap: 10 }, children: [
+        /* @__PURE__ */ n("h3", { style: { margin: 0, fontSize: 16, color: r.strong }, children: e("第一次使用", "Getting started") }),
+        /* @__PURE__ */ n("p", { style: { margin: 0, fontSize: 14, lineHeight: 1.7, color: r.strong }, children: e("不用先填任何东西。点下面的按钮，agent 会从 Kiro Crew 的 memory 和过往对话建立你的学习画像，再给出第一批卡片，通常要几分钟。以后每次运行都会自动更新画像。推送时间和探索档位可以在「设置」里改。", "Nothing to fill in first. Press the button and the agent builds your learner profile from your Kiro Crew memory and past chats, then delivers your first batch; this usually takes a few minutes. Every later run keeps the profile up to date. Change the schedule and exploration level in Settings.") }),
         /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ o(T, { color: a.ok, title: e("生成第一批", "Generate the first batch"), onClick: Y, active: h.running, children: [
-            h.running ? /* @__PURE__ */ t(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ t(ue, { size: 14 }),
-            h.running ? e("正在生成…", "Generating…") : e("生成第一批", "Generate the first batch")
+          /* @__PURE__ */ o(T, { color: r.ok, title: e("生成第一批", "Generate the first batch"), onClick: q, active: d.running, children: [
+            d.running ? /* @__PURE__ */ n(pe, { size: 14, style: { animation: "spin 1s linear infinite" } }) : /* @__PURE__ */ n(ue, { size: 14 }),
+            d.running ? e("正在生成…", "Generating…") : e("生成第一批", "Generate the first batch")
           ] }),
-          /* @__PURE__ */ o(T, { color: a.accent, title: e("去设置", "Open Settings"), onClick: () => d("settings"), children: [
-            /* @__PURE__ */ t(ke, { size: 14 }),
+          /* @__PURE__ */ o(T, { color: r.accent, title: e("去设置", "Open Settings"), onClick: () => c("settings"), children: [
+            /* @__PURE__ */ n(we, { size: 14 }),
             e("去设置", "Open Settings")
           ] })
         ] })
-      ] }) : /* @__PURE__ */ t("p", { style: u, children: e("读取中…", "Loading…") })),
-      l === "history" && /* @__PURE__ */ t(wn, { items: (i == null ? void 0 : i.history) || [], labels: F, onAsk: J, onMark: (y, L) => z(y, L) }),
-      l === "profile" && /* @__PURE__ */ t(Sn, { p: G, log: (i == null ? void 0 : i.profile_log) || [], level: ((ce = i == null ? void 0 : i.settings) == null ? void 0 : ce.explore_level) ?? 3 }),
-      l === "settings" && i && /* @__PURE__ */ t(Cn, { api: n, cron: h, settings: i.settings || {}, onSaved: w, notify: (y) => g({ msg: y }) })
+      ] }) : /* @__PURE__ */ n("p", { style: u, children: e("读取中…", "Loading…") })),
+      l === "history" && /* @__PURE__ */ n(Ct, { items: (i == null ? void 0 : i.history) || [], labels: Y, onAsk: Q, onMark: (y, I) => x(y, I) }),
+      l === "profile" && /* @__PURE__ */ n(Lt, { p: G, log: (i == null ? void 0 : i.profile_log) || [], level: ((E = i == null ? void 0 : i.settings) == null ? void 0 : E.explore_level) ?? 3 }),
+      l === "settings" && i && /* @__PURE__ */ n(Tt, { api: t, cron: d, settings: i.settings || {}, onSaved: w, notify: (y) => z({ msg: y }) })
     ] }) }),
     v && /* @__PURE__ */ o("div", { role: "status", style: {
       position: "fixed",
@@ -912,23 +957,23 @@ function Rn() {
       padding: "10px 14px",
       borderRadius: 12,
       fontSize: 13.5,
-      color: a.strong,
+      color: r.strong,
       background: "var(--bg-elevated, var(--bg, #fff))",
-      border: `1px solid ${a.border}`,
+      border: `1px solid ${r.border}`,
       boxShadow: "0 8px 24px rgba(0,0,0,.18)"
     }, children: [
-      /* @__PURE__ */ t("span", { children: v.msg }),
-      v.undo && /* @__PURE__ */ o(T, { color: a.accent, title: e("撤销", "Undo"), onClick: () => {
+      /* @__PURE__ */ n("span", { children: v.msg }),
+      v.undo && /* @__PURE__ */ o(T, { color: r.accent, title: e("撤销", "Undo"), onClick: () => {
         const y = v.undo;
-        g(null), y();
+        z(null), y();
       }, children: [
-        /* @__PURE__ */ t(Be, { size: 13 }),
+        /* @__PURE__ */ n(Ye, { size: 13 }),
         e("撤销", "Undo")
       ] })
     ] }),
-    /* @__PURE__ */ t("style", { children: "@keyframes spin{to{transform:rotate(360deg)}} details>summary::-webkit-details-marker{display:none} .zpd-page{container-type:inline-size} .zpd-body{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:32px} @container (max-width:820px){.zpd-body{grid-template-columns:minmax(0,1fr)}}" })
+    /* @__PURE__ */ n("style", { children: "@keyframes spin{to{transform:rotate(360deg)}} details>summary::-webkit-details-marker{display:none} .zpd-page{container-type:inline-size} .zpd-body{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:32px} @container (max-width:820px){.zpd-body{grid-template-columns:minmax(0,1fr)}}" })
   ] });
 }
 export {
-  Rn as default
+  Nt as default
 };

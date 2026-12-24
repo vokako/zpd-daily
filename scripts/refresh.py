@@ -42,9 +42,9 @@ DATA = os.path.abspath(os.environ.get("ZPD_DATA_DIR", os.path.join(HERE, "..", "
 UA = "aihot-skill/2.0.0 (+https://aihot.news/aihot-skill/) zpd-daily"
 # v0.3 feedback: two independent marks per card. Older kinds stay readable:
 # got / hard / easy / shift count as read, deeper as read + useful.
-KINDS = ("read", "unread", "useful", "unuseful")
+KINDS = ("read", "unread", "useful", "unuseful", "dislike", "undislike")
 LEGACY = {"got": ("read",), "hard": ("read",), "easy": ("read",), "shift": ("read",), "deeper": ("read", "useful")}
-KIND_ZH = {"read": "已读", "useful": "有用"}
+KIND_ZH = {"read": "已读", "useful": "有用", "dislike": "不感兴趣"}
 N_CARDS = 3  # default cards per batch; settings.cards (1-8) overrides
 CARDS_MIN, CARDS_MAX = 1, 8
 # exploration level 0 (pure exploitation) .. 5 (pure exploration), set on the app page
@@ -80,6 +80,16 @@ LIMITS = {"title": 120, "takeaway": 80, "skipped": 40, "example": 140, "check": 
 # required on one kind of card only; optional (still capped) on the other
 ZONE_ONLY = {"known": 90}
 EXPLORE_ONLY = {"bridge": 120}
+# classic-theory cards (area "classics"): which field the theory comes from and when
+CLASSIC_ONLY = {"discipline": 30, "year": 30}
+CLASSIC_AREA = "classics"
+CLASSIC_DEFAULT, CLASSIC_MAX = 1, 3
+# fields a classic card can come from, rotated so the same field does not repeat
+CLASSIC_FIELDS = [
+    "经济学", "认知心理学", "演化生物学", "生态学", "复杂系统与物理学", "统计与概率", "信息论与控制论",
+    "博弈论与决策理论", "社会学", "组织理论与管理学", "哲学与认识论", "逻辑与数学基础", "语言学",
+    "历史学", "人类学", "政治学与制度经济学", "医学与流行病学", "建筑与设计理论", "运筹学", "教育学与学习理论",
+]
 OPTIONAL = {"try": 200}
 POINT_CAP, POINTS_MIN, POINTS_MAX = 120, 3, 5  # characters; English terms count per letter
 RATIO_DEFAULT, RATIO_STEP, RATIO_MIN, RATIO_MAX = 0.55, 0.05, 0.3, 0.8
@@ -93,6 +103,7 @@ EXPLORE_AREAS = {
     "economics": "AI 经济与工作方式",
     "learning": "学习的认知科学",
     "industry": "其他行业怎样用 AI",
+    CLASSIC_AREA: "经典理论（其他学科）",
 }
 _ARXIV = "https://export.arxiv.org/api/query?sortBy=submittedDate&sortOrder=descending&max_results=8&search_query="
 # (origin, url, area). Public GET over https only.
@@ -164,7 +175,23 @@ def settings():
     s["explore_level"] = lvl if isinstance(lvl, int) and 0 <= lvl <= 5 else LEVEL_DEFAULT
     n = s.get("cards", N_CARDS)
     s["cards"] = n if isinstance(n, int) and not isinstance(n, bool) and CARDS_MIN <= n <= CARDS_MAX else N_CARDS
+    c = s.get("classic", CLASSIC_DEFAULT)
+    s["classic"] = c if isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= CLASSIC_MAX else CLASSIC_DEFAULT
     return s
+
+
+def classic_target(cfg, explore_n):
+    """Classic-theory cards wanted in this batch: the setting, held to the exploration cards."""
+    return min(cfg.get("classic", CLASSIC_DEFAULT), explore_n)
+
+
+def classic_rotation(history):
+    """CLASSIC_FIELDS ordered by how long since a classic card came from each."""
+    last = {}
+    for h in history:
+        if h.get("area") == CLASSIC_AREA and h.get("discipline"):
+            last[h["discipline"]] = h.get("date", "")
+    return sorted(CLASSIC_FIELDS, key=lambda f: last.get(f, ""))
 
 
 def area_patterns(profile):
@@ -235,7 +262,7 @@ def apply_feedback(profile):
     applied = profile.setdefault("applied", {})
     for e in fresh:
         for kind in LEGACY.get(e.get("kind"), (e.get("kind"),)):
-            if kind not in ("read", "useful"):
+            if kind not in ("read", "useful", "dislike"):
                 continue  # un-marks change nothing already learned
             key = f"{e['item_id']}:{kind}"
             if applied.get(key):
@@ -257,6 +284,9 @@ def apply_feedback(profile):
                 t.setdefault("evidence", []).append(ev)
                 if kind == "read":
                     t["progress"] = t.get("progress", 0) + 1
+            if kind == "dislike":
+                profile["deepen"] = [d for d in profile["deepen"] if d.get("item_id") != e["item_id"]]
+                notes.append(f"不感兴趣（推荐失败）：[{area}] {title}")
             if kind == "useful":
                 if not any(d.get("item_id") == e["item_id"] for d in profile["deepen"]):
                     profile["deepen"].append({"item_id": e["item_id"], "topic_id": tid, "area": area, "title": title})
@@ -267,7 +297,7 @@ def apply_feedback(profile):
 
 
 def card_marks(events):
-    """item_id -> {"read": at, "useful": at}; 有用 implies 已读."""
+    """item_id -> {"read", "useful", "dislike": at}; 有用 implies 已读; 有用 and 不感兴趣 exclude each other."""
     out = {}
     for e in events:
         d = out.setdefault(e.get("item_id"), {})
@@ -283,8 +313,14 @@ def card_marks(events):
             elif kind == "useful":
                 d.setdefault("read", at)
                 d.setdefault("useful", at)
+                d.pop("dislike", None)
             elif kind == "unuseful":
                 d.pop("useful", None)
+            elif kind == "dislike":  # 不感兴趣: a failed recommendation; it rules out 有用
+                d.setdefault("dislike", at)
+                d.pop("useful", None)
+            elif kind == "undislike":
+                d.pop("dislike", None)
     return out
 
 
@@ -524,6 +560,8 @@ def evidence_lines(profile, cfg, history, notes):
     since = f"{now_cst() - timedelta(days=14):%Y-%m-%d}"
     recent = [h for h in history if h.get("date", "") >= since]
     chats = [c for c in load("chat_log.json", []) if c.get("at", "")[:10] >= since]
+    since60 = f"{now_cst() - timedelta(days=60):%Y-%m-%d}"
+    failed = [h for h in history if h.get("date", "") >= since60 and marks.get(h.get("id"), {}).get("dislike")]
     zone_areas = [(k, a) for k, a in areas.items() if not a.get("explore")]
     sparse = not zone_areas or len(profile["mastered"]) + len(profile["learning"]) < 3
     out = ["## 本次反馈带来的变化", *(f"- {n}" for n in notes or ["（没有新反馈）"]), ""]
@@ -545,8 +583,12 @@ def evidence_lines(profile, cfg, history, notes):
             "## 太远（不推）", *(f"- {t['id']} {t['topic']}" for t in profile["far"]), "",
             "## 最近 14 天已推和阅读记录（不要重复；画像更新的依据）",
             *(f"- {h['date']} [{h.get('area', '')}] {h['title']}（topic_id: {h.get('topic_id', '')}）："
-              + ("有用" if marks.get(h.get("id"), {}).get("useful") else "已读" if marks.get(h.get("id"), {}).get("read") else "未读")
+              + ("不感兴趣" if marks.get(h.get("id"), {}).get("dislike") else "有用" if marks.get(h.get("id"), {}).get("useful")
+                 else "已读" if marks.get(h.get("id"), {}).get("read") else "未读")
               for h in recent), *([] if recent else ["- （没有）"]), "",
+            "## 最近 60 天的推荐失败（标了「不感兴趣」，避开同类内容和同样的切入角度）",
+            *(f"- {h['date']} [{h.get('area', '')}] {h['title']}：{h.get('takeaway', '')[:60]}" for h in failed[-30:]),
+            *([] if failed else ["- （没有）"]), "",
             "## 最近 14 天在学习对话里问过的问题（画像更新的依据）",
             *(f"- {c['at'][:10]} {c.get('question', '')[:120]}" for c in chats[-30:]), *([] if chats else ["- （没有）"]), "",
             "## 最近的画像更新",
@@ -597,13 +639,20 @@ def cmd_prepare():
     lab = lambda a: areas.get(a, {}).get("label", a)  # noqa: E731
     n_cards = cfg["cards"]
     zn, en = mix_target(level, n_cards, has_zone(profile))
+    cn = classic_target(cfg, en)
+    classics = [h for h in history if h.get("area") == CLASSIC_AREA]
     row = lambda a: f"- {a}（{lab(a)}）：上次 {areas[a].get('last_served') or '未推送'}"  # noqa: E731
     out = [f"# ZPD Daily brief {day}", "",
            "## 今天的配比",
            f"探索档位 {level}/5（0 完全利用，5 完全探索）：{LEVEL_ZH[level]}",
            f"commit 只接受：正好 {n_cards} 张、至少 {min_areas(n_cards)} 个不同领域；本职 {zn} 张、探索 {en} 张；"
            f"至少 {new_min(level, n_cards)} 张的 topic_id 是 new:<画像里没有的主题>。"
-           + ("（画像里还没有本职领域，所以这次全是探索卡片。）" if not has_zone(profile) else ""), "",
+           + ("（画像里还没有本职领域，所以这次全是探索卡片。）" if not has_zone(profile) else "")
+           + (f"探索卡片里至少 {cn} 张是经典理论卡片（area 写 {CLASSIC_AREA}，见 REFRESH_PROMPT「经典理论卡片」）。" if cn else ""), "",
+           *([f"## 经典理论：学科轮换（越靠前越久没推，从前几个里选）", "、".join(classic_rotation(history)[:8]), "",
+              "## 已经推过的经典理论（不要重复）",
+              *(f"- {h.get('discipline', '')} · {h['title']}" for h in classics[-60:]), *([] if classics else ["- （没有）"]), ""]
+             if cn else []),
            "## 本职领域（轮换顺序，越靠前越久没推）", *(row(a) for a in order if not areas[a].get("explore")), "",
            "## 探索领域（轮换顺序）", *(row(a) for a in order if areas[a].get("explore")), "",
            *evidence_lines(profile, cfg, history, notes),
@@ -641,7 +690,7 @@ def validate(draft, profile, history, level=None, n_cards=None):
             continue
         exp = is_explore(profile, it.get("area"))
         n_explore += exp
-        need = {**LIMITS, **(EXPLORE_ONLY if exp else ZONE_ONLY)}
+        need = {**LIMITS, **(EXPLORE_ONLY if exp else ZONE_ONLY), **(CLASSIC_ONLY if it.get("area") == CLASSIC_AREA else {})}
         optional = {**OPTIONAL, **(ZONE_ONLY if exp else EXPLORE_ONLY)}
         for k, cap in need.items():
             v = it.get(k)
@@ -684,6 +733,14 @@ def validate(draft, profile, history, level=None, n_cards=None):
         errs.append(f"{n_cards} 张卡片要来自至少 {min_areas(n_cards)} 个不同领域")
     n_zone = len(items) - n_explore
     want_zone, want_explore = mix_target(level, n_cards, has_zone(profile))
+    want_classic = classic_target(cfg, want_explore)
+    n_classic = sum(1 for it in items if isinstance(it, dict) and it.get("area") == CLASSIC_AREA)
+    if n_classic < want_classic:
+        errs.append(f"至少 {want_classic} 张要是经典理论卡片（area 写 {CLASSIC_AREA}，现在 {n_classic} 张）")
+    pushed = {h.get("title", "").strip().lower() for h in history if h.get("area") == CLASSIC_AREA}
+    for i, it in enumerate(items):
+        if isinstance(it, dict) and it.get("area") == CLASSIC_AREA and str(it.get("title", "")).strip().lower() in pushed:
+            errs.append(f"第 {i + 1} 条这个经典理论以前推过：{it.get('title')}")
     if n_explore != want_explore:
         errs.append(f"探索档位 {level}：要本职 {want_zone} 张、探索 {want_explore} 张（现在本职 {n_zone}、探索 {n_explore}）")
     known = {t["id"] for b in BANDS for t in profile[b]} | {t["topic"] for b in BANDS for t in profile[b]}
@@ -715,7 +772,7 @@ def cmd_commit(path):
     for i, it in enumerate(draft["items"]):
         iid = f"{day}-{hashlib.sha1(norm_link(it['link']).encode()).hexdigest()[:6]}"
         exp = is_explore(profile, it["area"])
-        keys = list(LIMITS) + list(ZONE_ONLY) + list(EXPLORE_ONLY) + list(OPTIONAL)
+        keys = list(LIMITS) + list(ZONE_ONLY) + list(EXPLORE_ONLY) + list(CLASSIC_ONLY) + list(OPTIONAL)
         clean = {k: it[k].strip() for k in keys if isinstance(it.get(k), str) and it[k].strip()}
         items.append({"id": iid, "kind": "explore" if exp else "zone", "area": it["area"],
                       "topic_id": it["topic_id"], "link": it["link"], "source": str(it.get("source", ""))[:40],
