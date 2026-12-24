@@ -1,0 +1,55 @@
+{
+  "name": "zpd-daily",
+  "version": "0.3.0",
+  "displayName": "ZPD Daily",
+  "description": "每日学习卡片：按你的学习画像，每天在你设定的时间推一批卡片（条数可设），探索和利用的比例可在 app 里 0-5 档调节。每张卡直接写出对你是新的要点、原文里的例子和与工作的关系，不用打开原文。读完标「已读」，觉得有用标「有用」，定时 agent 会据此和 Kiro Crew 的历史更新画像与「关于你」和下一次推荐。所有卡片和阅读记录都能在历史里回看。",
+  "author": "vokako",
+  "iconPath": "assets/icon.png",
+  "tags": [
+    "learning",
+    "productivity"
+  ],
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/zpd-daily",
+        "label": "ZPD Daily",
+        "icon": "GraduationCap",
+        "iconUrl": "assets/icon.png"
+      }
+    ]
+  },
+  "backend": {
+    "entryPoint": "backend/server.py",
+    "port": "auto",
+    "healthCheck": "/health"
+  },
+  "permissions": {
+    "api": [
+      "/apps/zpd-daily/api",
+      "/apps/zpd-daily/api/*",
+      "/api/chat",
+      "/api/chat/*",
+      "/api/crons",
+      "/api/crons/*"
+    ],
+    "storage": true,
+    "cron": true,
+    "network": true
+  },
+  "agents": [
+    "agents/zpd-daily-curator.json"
+  ],
+  "crons": [
+    {
+      "name": "daily-refresh",
+      "cron_expr": "0 7 * * *",
+      "agent": "zpd-daily-curator",
+      "message": "按你的说明运行一次 ZPD Daily 刷新：更新学习画像和「关于你」，再生成一批新卡片。",
+      "persistent_session": false,
+      "strict_schedule": true,
+      "timeout_secs": 2400
+    }
+  ]
+}

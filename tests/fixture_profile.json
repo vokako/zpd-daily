@@ -1,0 +1,116 @@
+{
+ "person": "测试用户",
+ "built_at": "2026-12-01",
+ "sources_note": "测试",
+ "areas": {
+  "harness": {
+   "label": "Agent harness",
+   "level": 0,
+   "last_served": "",
+   "explore": false,
+   "keywords": [
+    "agent",
+    "mcp"
+   ]
+  },
+  "eval": {
+   "label": "Agent 评测",
+   "level": 0,
+   "last_served": "",
+   "explore": false,
+   "keywords": [
+    "eval",
+    "benchmark"
+   ]
+  },
+  "infer": {
+   "label": "模型推理",
+   "level": 0,
+   "last_served": "",
+   "explore": false,
+   "keywords": [
+    "inference",
+    "cache"
+   ]
+  },
+  "research": {
+   "label": "研究前沿：agent、RL 与评测论文",
+   "level": 0,
+   "last_served": "",
+   "explore": true
+  },
+  "systems": {
+   "label": "系统与分布式设计",
+   "level": 0,
+   "last_served": "",
+   "explore": true
+  },
+  "strategy": {
+   "label": "组织与产品策略",
+   "level": 0,
+   "last_served": "",
+   "explore": true
+  },
+  "economics": {
+   "label": "AI 经济与工作方式",
+   "level": 0,
+   "last_served": "",
+   "explore": true
+  },
+  "learning": {
+   "label": "学习的认知科学",
+   "level": 0,
+   "last_served": "",
+   "explore": true
+  },
+  "industry": {
+   "label": "其他行业怎样用 AI",
+   "level": 0,
+   "last_served": "",
+   "explore": true
+  }
+ },
+ "mastered": [
+  {
+   "id": "prompt-cache",
+   "area": "infer",
+   "topic": "prompt caching",
+   "evidence": [
+    "测试"
+   ]
+  }
+ ],
+ "learning": [
+  {
+   "id": "acp-subagents",
+   "area": "harness",
+   "topic": "ACP sub-agent",
+   "progress": 0,
+   "evidence": [
+    "测试"
+   ]
+  },
+  {
+   "id": "judge-models",
+   "area": "eval",
+   "topic": "LLM judge",
+   "progress": 0,
+   "evidence": [
+    "测试"
+   ]
+  }
+ ],
+ "far": [
+  {
+   "id": "moe-arch",
+   "topic": "MoE 架构细节",
+   "evidence": [
+    "测试"
+   ]
+  }
+ ],
+ "explore_ratio": 0.55,
+ "deepen": [],
+ "applied": {},
+ "schema": 2
+}
