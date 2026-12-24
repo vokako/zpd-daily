@@ -4,21 +4,33 @@ APP 是 app 目录，DATA=$APP/data 是数据目录（agent 的说明里给了�
 
 目标：每次先按新的证据更新用户的学习画像和「关于你」，再给出一批新卡片（张数是 settings.json 的 `cards`，默认 3，brief「今天的配比」写明）。用户不用打开原文，就能在卡片里读到每条内容对他真正新的部分。探索和利用的比例由用户在 app 里设的「探索档位」决定（0 完全利用，5 完全探索），brief「今天的配比」写明了今天要几张。
 
-0. 如果 `$DATA/profile.json` 不存在，先运行 `python3 $APP/scripts/refresh.py init`。它按 `$DATA/settings.json` 里用户填的工作领域建一个空画像。这次的画像更新要按 settings 里的 role、curious 和 notes_dir 填出第一版「已掌握」「正在学」，来源写「用户设置」或具体文件。
-1. 运行 `python3 $APP/scripts/refresh.py prepare`。它会把新的「已读」「有用」反馈合进画像，抓候选，并打印 brief（也存在 `$APP/data/work/brief.md`）。
-2. 更新画像和「关于你」（见下文「画像更新」），新写 `$APP/data/work/profile_patch.json`，运行 `python3 $APP/scripts/refresh.py profile-update $APP/data/work/profile_patch.json`。输出 REJECTED 时按提示改，直到 OK。
-3. 读 brief，按「今天的配比」挑够张数，新写一份 `$APP/data/work/draft.json`（prepare 已删掉旧草稿，不要沿用以前的内容）。
-4. 运行 `python3 $APP/scripts/refresh.py commit $APP/data/work/draft.json`。输出 REJECTED 时按提示改 draft 再提交，直到 OK。
+每次运行都按这 5 步做完，不要因为用户没有填设置就停下：画像和「关于你」由你从 Kiro Crew 的历史里建立和维护，用户的设置只是补充。
+
+1. 运行 `python3 $APP/scripts/refresh.py context`。它会把新的「已读」「有用」反馈合进画像，打印画像更新的依据（也存在 `$DATA/work/context.md`）。第一次运行时它会自己建一个空画像，不需要任何设置。
+2. 更新画像和「关于你」（见下文「画像更新」），新写 `$DATA/work/profile_patch.json`，运行 `python3 $APP/scripts/refresh.py profile-update $DATA/work/profile_patch.json`。输出 REJECTED 时按提示改，直到 OK。这一步每次都做，不只是第一次。
+3. 运行 `python3 $APP/scripts/refresh.py prepare`。它按更新后的「关于你」（搜索词、本职领域）抓候选，打印 brief（也存在 `$DATA/work/brief.md`）。
+4. 读 brief，按「今天的配比」挑够张数，新写一份 `$DATA/work/draft.json`（不要沿用以前的内容），运行 `python3 $APP/scripts/refresh.py commit $DATA/work/draft.json`。输出 REJECTED 时按提示改 draft 再提交，直到 OK。
 5. 最后只回一行：日期、画像更新的一句话、各张卡片的标题。不给任何人发消息。
 
 ## 画像更新
 
 依据只有这些，每条变化都要写清来源：
 
-- brief 里「最近 14 天已推和阅读记录」：哪些卡片标了「已读」「有用」，哪些没读。
-- brief 里「最近 14 天在学习对话里问过的问题」。
-- `$DATA/settings.json` 的 `notes_dir`（用户自己的笔记或周报目录，可能为空）：只读比「最近的画像更新」更新的文件。
+- context 里「最近 14 天已推和阅读记录」：哪些卡片标了「已读」「有用」，哪些没读。
+- context 里「最近 14 天在学习对话里问过的问题」。
+- `$DATA/settings.json` 的 `notes_dir`（用户自己的笔记或周报目录，可能为空）：只读比 context「最近的画像更新」更新的文件。
 - Kiro Crew 的历史：用 memory_recall 查用户最近在做什么（例如「最近一周在做哪些项目」「最近问过哪些技术问题」），用 search_chat_history 查具体对话。只用查到的事实，来源写成「Kiro Crew memory：……」或「对话 <日期>：……」。没有这些工具就跳过。
+
+### 画像还很空时（context 里有「画像还很空」一节）
+
+这通常是第一次运行。不要等用户填写，直接从 Kiro Crew 的历史里建：
+
+1. 用 memory_recall 查几次，每次一个具体问题，例如：「用户是做什么工作的，负责哪些产品或项目」「最近两周在做哪些项目」「最近问过哪些技术问题」「用户对回答的语言和写法有什么偏好」「用户已经熟练掌握哪些技能」。再用 search_chat_history 按查到的项目名搜一两次，确认细节。
+2. 据此写一份 profile_patch.json：
+   - `about`：`role`（一两句工作描述）、`style`（表达偏好）、`search_terms`（4-10 个），有把握时加 `name`。
+   - `area`：2-6 个本职领域，每个带 3-8 个关键词。key 用小写英文，例如 `payments`。`area` 要写在用到它的 `add` 前面。
+   - `add`：已掌握 3-8 条（他做过、做成了的事），正在学 3-8 条（最近在问、刚开始做的事），各带来源。
+3. memory 里什么都查不到时，至少写一条 `about` 说明情况（例如 `role` 写「暂未知，按阅读记录逐步补全」，来源写「Kiro Crew memory 无记录」），这次的卡片就全是探索卡片，从后面的阅读记录慢慢建画像。
 
 规则：
 
@@ -27,14 +39,14 @@ APP 是 app 目录，DATA=$APP/data 是数据目录（agent 的说明里给了�
 - 连续多张没读的领域或主题，不要移走，只是少推；确实用不上时移到「太远」。
 ### 「关于你」也要跟着变
 
-「关于你」（brief 里同名一节）不是一成不变的。用户的工作重心、新项目和兴趣会变，每次都要对照上面的证据看一遍：
+「关于你」（context 里同名一节）不是一成不变的。用户的工作重心、新项目和兴趣会变，每次都要对照上面的证据看一遍：
 
 - `role`：工作描述和最近的实际工作明显不符时（例如周报、memory 里连续出现新的客户方向或新产品），改写成现在的样子。
 - `areas`：出现一个持续的新工作方向（至少两处来源），用 `area` 加一个本职领域；已有领域里反复出现的新词，加成关键词。
 - `curious`：用户在学习对话里认真追问、或连续标「有用」的探索方向，写进来。
 - `style`：用户最容易接受的语言和表达方式，例如「中文，技术词保留英文，句子短」或「English, plain words」。从他提问的语言和说法、memory 里记下的写作偏好、他对卡片或回答的纠正里总结；有新证据时更新。
 - `search_terms`：跟着 areas 和 role 调整，最多 12 个。
-- brief 里标了「用户最近手动改过，不要改」的字段一律不动，commit 也会拒绝。
+- context 里标了「用户最近手动改过，不要改」的字段一律不动，commit 也会拒绝。
 - 这些改动和画像改动写在同一个 profile_patch.json 里，会出现在 app「我的画像」的更新记录中。
 
 - 不确定的不改。没有变化时 `changes` 写 `[]`，`summary` 写「画像无变化」和原因。
@@ -91,11 +103,11 @@ band / to 只能是 mastered、learning、far。about 的 field 只能是 name�
 | `source` | 来源名，例如 arXiv、Marc Brooker's blog |
 | `takeaway` | ≤80 字（英文按字母计），一句话结论：读完这篇最该记住的一件事 |
 | `points` | 3-5 条，每条 ≤120 字（英文按字母计），一条讲一件事。只写对用户是新的内容；画像「已掌握」里有的、他做过的事，一律不写 |
-| `skipped` | ≤40 字，以「略过：」开头，说明略过了原文里哪些他已经会的部分。没有可略过的写「略过：无」 |
+| `skipped` | ≤40 字，以「略过：」开头（英文卡片用「Skipped:」），说明略过了原文里哪些他已经会的部分。没有可略过的写「略过：无」 |
 | `example` | ≤140 字，原文里的一个具体数字或例子 |
 | `read_min` | 整数，读完原文大约要几分钟（英文约 200 词/分钟，论文按正文估） |
 | `known` | 本职卡片必填，≤90 字：「你已经会的」，点名他做过的具体事 |
-| `bridge` | 探索卡片必填，≤120 字：这件事对用户的工作（brief「用户」里写的工作）有什么用，要具体到一个场景 |
+| `bridge` | 探索卡片必填，≤120 字：这件事对用户的工作（「关于你」里的 role）有什么用，要具体到一个场景 |
 | `check` | ≤120 字，一个自测问题，答得上就说明懂了 |
 | `try` | 可选，≤200 字，30 分钟内能做完的动手练习 |
 
