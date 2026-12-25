@@ -30,7 +30,8 @@ def _draft(areas=("harness", "systems", "research"), topics=("acp-subagents", "n
               "link": f"https://example.com/{salt}/{i}", "source": "Test",
               "takeaway": "一句话结论", "points": ["要点一", "要点二", "要点三"],
               "skipped": "略过：MCP 基础", "example": "原文里的数字 53%", "read_min": 12,
-              "check": "自测问题？", "tags": [f"标签{i}", "共同标签"]}
+              "check": "自测问题？", "tags": [f"标签{i}", "共同标签"],
+              "type": "knowledge", "lasting": "教材里的经典原理，几十年来一直成立"}
         if area in EXPLORE:
             it["bridge"] = "和你工作的关系"
         else:
@@ -288,6 +289,22 @@ class TestRefresh(Base):
         self.write("settings.json", {"classic": 0, "tags": [{"name": "共同", "kind": "avoid", "by": "user"}]})
         self.assertTrue(any("不感兴趣标签" in e for e in self.r.validate(_draft(salt="q"), self.prof(), [], 3)))
 
+    def test_knowledge_not_news(self):
+        prof = self.prof()
+        d = _draft(); d["items"][0]["type"] = "news"
+        self.assertTrue(any("资讯卡片最多 0 张" in e for e in self.r.validate(d, prof, [], 3)))
+        self.write("settings.json", {"classic": 0, "news_max": 1})
+        self.assertEqual(self.r.validate(d, prof, [], 3), [])
+        d = _draft(); d["items"][1].pop("lasting")
+        self.assertTrue(any("lasting" in e for e in self.r.validate(d, prof, [], 3)))
+        d = _draft(); d["items"][1]["title"] = "某公司发布新的评测框架"
+        self.assertTrue(any("像资讯" in e for e in self.r.validate(d, prof, [], 3)))
+        d = _draft(); d["items"][2].pop("type")
+        self.assertTrue(any("type" in e for e in self.r.validate(d, prof, [], 3)))
+        self.commit(_draft(salt="k"))
+        self.assertEqual(self.jl("today.json")["items"][0]["type"], "knowledge")
+        self.assertTrue(self.jl("today.json")["items"][0]["lasting"])
+
     def test_profile_update_changes_about(self):
         self.write("settings.json", {"classic": 0, "role": "旧描述", "search_terms": ["a"],
                                      "user_edits": {"curious": "2999-01-01T00:00:00+08:00"}})
@@ -487,6 +504,8 @@ class TestBackend(Base):
         self.assertEqual(self.call("POST", api, {"tags": [{"name": "医学", "kind": "avoid"}], "drop_agent_tags": ["法律"]})[0], 200)
         self.assertEqual({(t["name"], t["by"]) for t in self.jl("settings.json")["tags"]}, {("医学", "user"), ("经济学", "agent")})
         self.assertEqual(self.call("POST", api, {"pause_when_unread": "yes"})[0], 400)
+        self.assertEqual(self.call("POST", api, {"news_max": 4})[0], 400)
+        self.assertEqual(self.call("POST", api, {"news_max": 2})[0], 200)
         self.assertEqual(self.call("POST", "/apps/zpd-daily/api/force", {})[0], 200)
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "work", "force_next")))
         self.assertEqual(self.call("POST", api, {"language": "fr"})[0], 400)

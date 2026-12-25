@@ -160,6 +160,7 @@ def _settings() -> dict:
     s.setdefault("explore_level", 3)
     s.setdefault("cards", 3)
     s.setdefault("classic", 1)
+    s.setdefault("news_max", 0)
     s.setdefault("schedule", {"days": list(DAYS), "time": "07:00", "timezone": ""})
     return s
 
@@ -178,6 +179,11 @@ def _save_settings(req: dict) -> dict:
         if not isinstance(req["pause_when_unread"], bool):
             return {"ok": False, "error": "pause_when_unread must be true or false"}
         cur["pause_when_unread"] = req["pause_when_unread"]
+    if "news_max" in req:
+        nm = req["news_max"]
+        if not isinstance(nm, int) or isinstance(nm, bool) or not 0 <= nm <= 3:
+            return {"ok": False, "error": "news_max must be 0-3"}
+        cur["news_max"] = nm
     if "classic" in req:
         c = req["classic"]
         if not isinstance(c, int) or isinstance(c, bool) or not 0 <= c <= 3:

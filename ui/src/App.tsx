@@ -142,6 +142,7 @@ function Card({ it, labels, onMark, onAsk }: {
   const read = !!it.read_at
   const useful = !!it.useful_at
   const side = [
+    it.lasting && <Block key="ls" icon={<BookMarked size={13} />} label={L('为什么经得起时间', 'Why it has lasted')} color={C.info as string}>{it.lasting}</Block>,
     it.example && <Block key="ex" icon={<Lightbulb size={13} />} label={L('原文里的例子', 'Example from the source')} color={C.warn as string}>{it.example}</Block>,
     explore && it.bridge && <Block key="br" icon={<Compass size={13} />} label={L('和你的工作有什么关系', 'Why it matters for your work')} color={color}>{it.bridge}</Block>,
     it.known && <Block key="kn" icon={<Footprints size={13} />} label={L('你已经会的', 'What you already know')} color={C.muted as string}>{it.known}</Block>,
@@ -153,6 +154,7 @@ function Card({ it, labels, onMark, onAsk }: {
       <header style={{ display: 'grid', gap: 6 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <Pill color={color}>{explore ? <Telescope size={12} /> : <Target size={12} />}{it.area === 'classics' ? L('经典', 'Classic') : explore ? L('探索', 'Explore') : L('本职', 'Core')} · {it.area === 'classics' ? [it.discipline, it.year].filter(Boolean).join(' · ') : labels[it.area]?.label || it.area}</Pill>
+          {it.type === 'news' && <Pill color={C.info as string}>{L('资讯', 'News')}</Pill>}
           {it.source && <span style={small}>{it.source}</span>}
           {(it.tags || []).map((t: string) => (
             <span key={t} style={{ fontSize: 11.5, padding: '1px 8px', borderRadius: 999, color: C.muted, border: `1px solid ${C.border}` }}>#{t}</span>
@@ -469,6 +471,7 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   const [cards, setCards] = useState<number>(settings?.cards ?? 3)
   const [lang, setLang] = useState<string>(settings?.language || 'auto')
   const [classic, setClassic] = useState<number>(settings?.classic ?? 1)
+  const [newsMax, setNewsMax] = useState<number>(settings?.news_max ?? 0)
   const [pause, setPause] = useState<boolean>(settings?.pause_when_unread ?? true)
   const [tagList, setTagList] = useState<Any[]>(settings?.tags || [])
   const [tagText, setTagText] = useState('')
@@ -516,6 +519,10 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   }
   const removeTag = (t: Any) => saveTags(tagList.filter((x) => x !== t), t.by === 'user' ? [] : [t.name])
   const keepTag = (t: Any) => saveTags(tagList.map((x) => (x === t ? { name: t.name, kind: t.kind, by: 'user' } : x)))
+  const saveNews = async (n: number) => {
+    setNewsMax(n)
+    if (await save('news', { news_max: n })) notify(L(`每批最多 ${n} 张资讯。下一批开始生效。`, `At most ${n} news card(s) per batch from the next batch.`))
+  }
   const saveClassic = async (n: number) => {
     setClassic(n)
     if (await save('classic', { classic: n })) notify(L(`每批至少 ${n} 张经典理论。下一批开始生效。`, `At least ${n} classic theory card(s) per batch from the next batch.`))
@@ -618,7 +625,7 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
         <p style={{ ...small, margin: 0 }}>{L('实线是你打的，虚线是 AI 打的。点「AI ✓」留下并改成你的标签。', 'Solid: yours. Dashed: AI. Press "AI ✓" to keep one as your own.')}</p>
       </Section>
 
-      <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', alignItems: 'stretch' }}>
+      <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', alignItems: 'stretch' }}>
         <Section icon={<Layers size={16} />} title={L('每批几张', 'Cards per batch')} hint={L('定时推送和「再来一批」都按这个数生成。默认 3 张。', 'Used by scheduled runs and More. Default is 3.')}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('每批条数', 'Cards per batch')}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
@@ -643,6 +650,18 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
               const on = n === classic
               return (
                 <button key={n} type="button" role="radio" aria-checked={on} onClick={() => saveClassic(n)} disabled={!!busy}
+                  style={{ width: 44, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 14.5, fontWeight: on ? 700 : 500,
+                    border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{n}</button>
+              )
+            })}
+          </div>
+        </Section>
+        <Section icon={<Lightbulb size={16} />} title={L('资讯', 'News')} hint={L('卡片默认讲广为认可、经得起时间的知识。这里设每批最多几张近期资讯（谁发布了什么）。默认 0 张。', 'Cards teach lasting, widely accepted knowledge by default. Set how many recent news cards a batch may have. Default is 0.')}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('资讯', 'News')}>
+            {[0, 1, 2, 3].map((n) => {
+              const on = n === newsMax
+              return (
+                <button key={n} type="button" role="radio" aria-checked={on} onClick={() => saveNews(n)} disabled={!!busy}
                   style={{ width: 44, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 14.5, fontWeight: on ? 700 : 500,
                     border: `1px solid ${on ? C.accent : C.border}`, background: on ? tint(C.accent as string, 16) : 'transparent', color: on ? C.accent : C.text }}>{n}</button>
               )
