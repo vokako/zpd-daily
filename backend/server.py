@@ -174,6 +174,10 @@ def _save_settings(req: dict) -> dict:
     cur = _settings()
     before = json.dumps(cur, sort_keys=True, ensure_ascii=False)
     old = {k: json.dumps(cur.get(k), sort_keys=True, ensure_ascii=False) for k in ABOUT}
+    if "pause_when_unread" in req:
+        if not isinstance(req["pause_when_unread"], bool):
+            return {"ok": False, "error": "pause_when_unread must be true or false"}
+        cur["pause_when_unread"] = req["pause_when_unread"]
     if "classic" in req:
         c = req["classic"]
         if not isinstance(c, int) or isinstance(c, bool) or not 0 <= c <= 3:
@@ -205,6 +209,23 @@ def _save_settings(req: dict) -> dict:
     for k, cap in (("name", 80), ("role", 300), ("curious", 300), ("style", 300), ("notes_dir", 300), ("aws_filter", 200)):
         if k in req:
             cur[k] = _text(req[k], cap)
+    if "tags" in req:
+        # the page sends the user's own tags; the agent's tags stay unless named in drop_agent_tags
+        mine = []
+        for t in req["tags"] if isinstance(req["tags"], list) else []:
+            name = _text((t or {}).get("name"), 30) if isinstance(t, dict) else ""
+            if not name or t.get("kind") not in ("like", "avoid"):
+                return {"ok": False, "error": "each tag needs a name and kind like|avoid"}
+            if name.lower() not in {m["name"].lower() for m in mine}:
+                mine.append({"name": name, "kind": t["kind"], "by": "user", "at": datetime.now(CST).isoformat(timespec="seconds")})
+        names = {t["name"].lower() for t in mine}
+        dropped = {str(x).lower() for x in req.get("drop_agent_tags") or [] if isinstance(x, str)}
+        prev_tags = [t for t in cur.get("tags") or [] if isinstance(t, dict)]
+        agent = [t for t in prev_tags if t.get("by") != "user" and t.get("name", "").lower() not in names | dropped]
+        first = {(t["name"].lower(), t["kind"]): t.get("at") for t in prev_tags if t.get("by") == "user"}
+        for t in mine:  # keep when a user tag was first set
+            t["at"] = first.get((t["name"].lower(), t["kind"])) or t["at"]
+        cur["tags"] = (mine + agent)[:40]
     if "search_terms" in req:
         terms = req["search_terms"] if isinstance(req["search_terms"], list) else []
         cur["search_terms"] = [t for t in (_text(x, 40) for x in terms) if t][:12]
@@ -227,6 +248,14 @@ def _save_settings(req: dict) -> dict:
         return {"ok": True, "settings": cur}
     _save("settings.json", cur)
     return {"ok": True, "settings": cur}
+
+
+def _force(req: dict) -> dict:
+    """The page is about to run the job for 「再来一批」: generate even with unread cards."""
+    os.makedirs(os.path.join(DATA_DIR, "work"), exist_ok=True)
+    with open(os.path.join(DATA_DIR, "work", "force_next"), "w", encoding="utf-8") as f:
+        f.write(datetime.now(CST).isoformat(timespec="seconds"))
+    return {"ok": True}
 
 
 def _chat(req: dict) -> dict:
@@ -301,7 +330,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length else b""
         if not _verify(self.headers.get("X-KiroCrew-Proxy", ""), "POST", self.path, body):
             return self._json(401, {"error": "unauthorized"})
-        handler = {"/feedback": _feedback, "/chat": _chat, "/settings": _save_settings}.get(_route(self.path))
+        handler = {"/feedback": _feedback, "/chat": _chat, "/settings": _save_settings, "/force": _force}.get(_route(self.path))
         if handler is None:
             return self._json(404, {"error": "not found"})
         try:

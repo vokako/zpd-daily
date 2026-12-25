@@ -6,7 +6,7 @@ APP 是 app 目录，DATA=$APP/data 是数据目录（agent 的说明里给了�
 
 每次运行都按这 5 步做完，不要因为用户没有填设置就停下：画像和「关于你」由你从 Kiro Crew 的历史里建立和维护，用户的设置只是补充。
 
-1. 运行 `python3 $APP/scripts/refresh.py context`。它会把新的「已读」「有用」反馈合进画像，打印画像更新的依据（也存在 `$DATA/work/context.md`）。第一次运行时它会自己建一个空画像，不需要任何设置。
+1. 运行 `python3 $APP/scripts/refresh.py context`。输出以 `SKIP` 开头时，说明用户还有不少卡片没读：这次什么都不做，最后只回那一行，结束。否则它会把新的「已读」「有用」反馈合进画像，打印画像更新的依据（也存在 `$DATA/work/context.md`）。第一次运行时它会自己建一个空画像，不需要任何设置。
 2. 更新画像和「关于你」（见下文「画像更新」），新写 `$DATA/work/profile_patch.json`，运行 `python3 $APP/scripts/refresh.py profile-update $DATA/work/profile_patch.json`。输出 REJECTED 时按提示改，直到 OK。这一步每次都做，不只是第一次。
 3. 运行 `python3 $APP/scripts/refresh.py prepare`。它按更新后的「关于你」（搜索词、本职领域）抓候选，打印 brief（也存在 `$DATA/work/brief.md`）。
 4. 读 brief，按「今天的配比」挑够张数，新写一份 `$DATA/work/draft.json`（不要沿用以前的内容），运行 `python3 $APP/scripts/refresh.py commit $DATA/work/draft.json`。输出 REJECTED 时按提示改 draft 再提交，直到 OK。
@@ -28,6 +28,7 @@ APP 是 app 目录，DATA=$APP/data 是数据目录（agent 的说明里给了�
 1. 用 memory_recall 查几次，每次一个具体问题，例如：「用户是做什么工作的，负责哪些产品或项目」「最近两周在做哪些项目」「最近问过哪些技术问题」「用户对回答的语言和写法有什么偏好」「用户已经熟练掌握哪些技能」。再用 search_chat_history 按查到的项目名搜一两次，确认细节。
 2. 据此写一份 profile_patch.json：
    - `about`：`role`（一两句工作描述）、`style`（表达偏好）、`search_terms`（4-10 个），有把握时加 `name`。
+   - `tag`：从 memory 里看得出的兴趣方向，加 3-8 个 like 标签；明确说过不想看的，加 avoid 标签。
    - `area`：2-6 个本职领域，每个带 3-8 个关键词。key 用小写英文，例如 `payments`。`area` 要写在用到它的 `add` 前面。
    - `add`：已掌握 3-8 条（他做过、做成了的事），正在学 3-8 条（最近在问、刚开始做的事），各带来源。
 3. memory 里什么都查不到时，至少写一条 `about` 说明情况（例如 `role` 写「暂未知，按阅读记录逐步补全」，来源写「Kiro Crew memory 无记录」），这次的卡片就全是探索卡片，从后面的阅读记录慢慢建画像。
@@ -46,6 +47,11 @@ APP 是 app 目录，DATA=$APP/data 是数据目录（agent 的说明里给了�
 - `curious`：用户在学习对话里认真追问、或连续标「有用」的探索方向，写进来。
 - `style`：用户最容易接受的语言和表达方式，例如「中文，技术词保留英文，句子短」或「English, plain words」。从他提问的语言和说法、memory 里记下的写作偏好、他对卡片或回答的纠正里总结；有新证据时更新。
 - `search_terms`：跟着 areas 和 role 调整，最多 12 个。
+- 兴趣标签（context「兴趣标签」）是选题的硬约束：
+  - 「不感兴趣」的主题和学科一律不推，经典理论也一样；commit 会拒绝碰到这些词的卡片。
+  - 「感兴趣」的方向优先：探索卡片尽量落在感兴趣标签上，或和它们相邻。
+  - 用 `tag` / `untag` 维护 AI 标签。同一领域或学科有 2 张以上卡片标了「不感兴趣」时，加一个 avoid 标签；连续标「有用」或在学习对话里认真追问的方向，加一个 like 标签。标签用短词，例如「医学」「产品策略」。
+  - 用户自己打的标签你不能改，commit 会拒绝。
 - context 里标了「用户最近手动改过，不要改」的字段一律不动，commit 也会拒绝。
 - 这些改动和画像改动写在同一个 profile_patch.json 里，会出现在 app「我的画像」的更新记录中。
 
@@ -61,7 +67,9 @@ APP 是 app 目录，DATA=$APP/data 是数据目录（agent 的说明里给了�
    {"op": "evidence", "id": "<画像里的 id>", "evidence": "来源"},
    {"op": "about", "field": "role", "value": "新的工作描述", "evidence": "来源"},
    {"op": "about", "field": "search_terms", "value": ["词1", "词2"], "evidence": "来源"},
-   {"op": "area", "key": "new-area", "label": "领域名", "keywords": ["词"], "evidence": "来源"}
+   {"op": "area", "key": "new-area", "label": "领域名", "keywords": ["词"], "evidence": "来源"},
+   {"op": "tag", "name": "医学", "kind": "avoid", "evidence": "2 张医学卡片都标了不感兴趣"},
+   {"op": "untag", "name": "某个 AI 标签", "evidence": "来源"}
  ]}
 ```
 
@@ -98,6 +106,7 @@ band / to 只能是 mastered、learning、far。about 的 field 只能是 name�
 探索档位 3 及以上时，宁可选一篇远一点、需要多读几分钟的，也不要选一篇熟悉领域里的新闻。
 
 - 标了「有用」的主题，利用卡片多接着讲；一直没读的领域少推。
+- 看 context「标签统计」：利用卡片落在有用多、不感兴趣少的标签上；探索卡片选统计里没有或推得很少的标签。
 - 标了「不感兴趣」的是推荐失败：brief「最近 60 天的推荐失败」列出了它们。想一想失败在哪里（主题本身、太熟、太远、角度不对），避开同类内容和同样的切入角度。同一个领域连续失败 2 次以上时，这个领域这次不推；对应的主题可以在画像更新里移到「太远」，来源写「卡片标了不感兴趣」。
 - 不推「太远」里的内容，不推已经推过的链接。
 
@@ -122,6 +131,7 @@ band / to 只能是 mastered、learning、far。about 的 field 只能是 name�
 | `known` | 本职卡片必填，≤90 字：「你已经会的」，点名他做过的具体事 |
 | `bridge` | 探索卡片必填，≤120 字：这件事对用户的工作（「关于你」里的 role）有什么用，要具体到一个场景 |
 | `check` | ≤120 字，一个自测问题，答得上就说明懂了 |
+| `tags` | 1-4 个短标签，每个 ≤20 字，标出这张卡片的主题，例如「产品策略」「排队论」「认知负荷」。能用兴趣标签和「标签统计」里已有的写法就用同一个写法，方便统计；探索卡片的新方向用新标签 |
 | `try` | 可选，≤200 字，30 分钟内能做完的动手练习 |
 
 文字要求：用用户自己最容易读懂的语言和表达方式写，目标是他扫一眼就能读懂。
