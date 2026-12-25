@@ -154,6 +154,9 @@ function Card({ it, labels, onMark, onAsk }: {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <Pill color={color}>{explore ? <Telescope size={12} /> : <Target size={12} />}{it.area === 'classics' ? L('经典', 'Classic') : explore ? L('探索', 'Explore') : L('本职', 'Core')} · {it.area === 'classics' ? [it.discipline, it.year].filter(Boolean).join(' · ') : labels[it.area]?.label || it.area}</Pill>
           {it.source && <span style={small}>{it.source}</span>}
+          {(it.tags || []).map((t: string) => (
+            <span key={t} style={{ fontSize: 11.5, padding: '1px 8px', borderRadius: 999, color: C.muted, border: `1px solid ${C.border}` }}>#{t}</span>
+          ))}
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
             {it.dislike_at && <Pill color={C.muted as string}><ThumbsDown size={11} />{L('不感兴趣', 'Not interested')}</Pill>}
             {useful && <Pill color={C.warn as string}><Star size={11} />{L('有用', 'Useful')}</Pill>}
@@ -466,6 +469,9 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   const [cards, setCards] = useState<number>(settings?.cards ?? 3)
   const [lang, setLang] = useState<string>(settings?.language || 'auto')
   const [classic, setClassic] = useState<number>(settings?.classic ?? 1)
+  const [pause, setPause] = useState<boolean>(settings?.pause_when_unread ?? true)
+  const [tagList, setTagList] = useState<Any[]>(settings?.tags || [])
+  const [tagText, setTagText] = useState('')
   const [days, setDays] = useState<string[]>(sc.days || DAYS.map(([d]) => d))
   const [time, setTime] = useState<string>(sc.time || '07:00')
   const [name, setName] = useState<string>(settings?.name || '')
@@ -495,6 +501,21 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
     setLevel(n)
     if (await save('level', { explore_level: n })) notify(L(`探索档位改为 ${n}：${LEVELS[n].label}。下一次推荐开始生效。`, `Exploration set to ${n}: ${LEVELS[n].label}. Applies from the next batch.`))
   }
+  const saveTags = async (next: Any[], drop: string[] = []) => {
+    const prev = tagList
+    setTagList(next)
+    const ok = await save('tags', { tags: next.filter((t) => t.by === 'user').map((t) => ({ name: t.name, kind: t.kind })), drop_agent_tags: drop })
+    if (!ok) setTagList(prev)
+  }
+  const addTag = (kind: 'like' | 'avoid') => {
+    const names = split(tagText).slice(0, 10)
+    if (!names.length) return
+    const low = new Set(names.map((n) => n.toLowerCase()))
+    saveTags([...tagList.filter((t) => !low.has(String(t.name).toLowerCase())), ...names.map((name) => ({ name, kind, by: 'user' }))])
+    setTagText('')
+  }
+  const removeTag = (t: Any) => saveTags(tagList.filter((x) => x !== t), t.by === 'user' ? [] : [t.name])
+  const keepTag = (t: Any) => saveTags(tagList.map((x) => (x === t ? { name: t.name, kind: t.kind, by: 'user' } : x)))
   const saveClassic = async (n: number) => {
     setClassic(n)
     if (await save('classic', { classic: n })) notify(L(`每批至少 ${n} 张经典理论。下一批开始生效。`, `At least ${n} classic theory card(s) per batch from the next batch.`))
@@ -525,6 +546,7 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
   }
   const runNow = async () => {
     try {
+      await api.post('/apps/zpd-daily/api/force', {})
       await cron.run(onSaved)
       notify(L('已开始生成，完成后新卡片会出现在「今日」', 'Generating. New cards will appear in Today when done.'))
     } catch (e: any) {
@@ -562,6 +584,40 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
         <p style={{ margin: 0, fontSize: 14, color: C.strong }}>{L(`当前 ${level} 档：${levelHint(level, cards)}。默认 3 档。`, `Level ${level}: ${levelHint(level, cards)}. Default is 3.`)}</p>
       </Section>
 
+      <Section icon={<Target size={16} />} title={L('兴趣标签', 'Interest tags')} hint={L('选题按这些标签走：「不感兴趣」的主题和学科一律不推。AI 也会按你的反馈和 Kiro Crew 历史自动打标签，你可以留下或删掉；你自己打的 AI 不会改。', 'Topics follow these tags: Not interested topics and fields are never pushed. The AI also tags from your feedback and Kiro Crew history; keep or remove them. The AI never changes your own tags.')}>
+        {(['like', 'avoid'] as const).map((kind) => {
+          const list = tagList.filter((t) => t.kind === kind)
+          const color = (kind === 'like' ? C.ok : C.muted) as string
+          return (
+            <div key={kind} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ ...small, width: 78, flexShrink: 0 }}>{kind === 'like' ? L('感兴趣', 'Interested') : L('不感兴趣', 'Not interested')}</span>
+              {!list.length && <span style={small}>{L('（还没有）', '(none yet)')}</span>}
+              {list.map((t) => (
+                <span key={t.name} title={t.by === 'user' ? L('你打的标签', 'Your tag') : `${L('AI 打的标签', 'AI tag')}${t.evidence ? `：${t.evidence}` : ''}`}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 28, padding: '0 6px 0 10px', borderRadius: 999, fontSize: 13,
+                    color, background: tint(color, 12), border: `1px ${t.by === 'user' ? 'solid' : 'dashed'} ${tint(color, 60)}` }}>
+                  {t.name}
+                  {t.by !== 'user' && (
+                    <button type="button" onClick={() => keepTag(t)} title={L('留下，改成我的标签', 'Keep as my tag')} disabled={!!busy}
+                      style={{ border: 0, background: 'transparent', cursor: 'pointer', color, fontSize: 11, fontWeight: 700, padding: '0 2px' }}>AI ✓</button>
+                  )}
+                  <button type="button" onClick={() => removeTag(t)} aria-label={L(`删掉 ${t.name}`, `Remove ${t.name}`)} disabled={!!busy}
+                    style={{ border: 0, background: 'transparent', cursor: 'pointer', color, display: 'grid', placeItems: 'center', padding: 2 }}><X size={12} /></button>
+                </span>
+              ))}
+            </div>
+          )
+        })}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <input style={{ ...input, flex: '1 1 220px', width: 'auto' }} value={tagText} onChange={(e) => setTagText(e.target.value)}
+            placeholder={L('输入标签，逗号分隔，例如：产品策略，认知科学', 'Type tags, comma-separated, e.g. product strategy, cognitive science')}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag('like') } }} />
+          <Btn color={C.ok as string} title={L('加到感兴趣', 'Add to interested')} onClick={() => addTag('like')}>{L('加到感兴趣', 'Add to interested')}</Btn>
+          <Btn color={C.muted as string} title={L('加到不感兴趣', 'Add to not interested')} onClick={() => addTag('avoid')}>{L('加到不感兴趣', 'Add to not interested')}</Btn>
+        </div>
+        <p style={{ ...small, margin: 0 }}>{L('实线是你打的，虚线是 AI 打的。点「AI ✓」留下并改成你的标签。', 'Solid: yours. Dashed: AI. Press "AI ✓" to keep one as your own.')}</p>
+      </Section>
+
       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', alignItems: 'stretch' }}>
         <Section icon={<Layers size={16} />} title={L('每批几张', 'Cards per batch')} hint={L('定时推送和「再来一批」都按这个数生成。默认 3 张。', 'Used by scheduled runs and More. Default is 3.')}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('每批条数', 'Cards per batch')}>
@@ -575,6 +631,11 @@ function SettingsPage({ api, cron, settings, onSaved, notify }: {
             })}
           </div>
           <p style={{ ...small, margin: 0 }}>{L('张数越多，每次生成越久。一批 5 张以上通常要 10 分钟以上。', 'More cards take longer. 5 or more usually take over 10 minutes.')}</p>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5, color: C.strong, cursor: 'pointer' }}>
+            <input type="checkbox" checked={pause} disabled={!!busy}
+              onChange={async (e) => { const v = e.target.checked; setPause(v); if (!(await save('pause', { pause_when_unread: v }))) setPause(!v) }} />
+            {L('没读的卡片够一批时，定时任务先不生成新的（「再来一批」不受影响）', 'Skip scheduled runs while a batch worth of cards is unread (More still works)')}
+          </label>
         </Section>
         <Section icon={<BookMarked size={16} />} title={L('经典理论', 'Classic theories')} hint={L('每批至少几张其他学科的经典理论，算在探索卡片里。默认 1 张。', 'Classic theories from other fields per batch; they count as exploration cards. Default is 1.')}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={L('经典理论', 'Classic theories')}>
@@ -671,7 +732,45 @@ function ProfileLog({ log }: { log: Any[] }) {
   )
 }
 
-function Profile({ p, log, level }: { p: Any; log: Any[]; level: number }) {
+function TagStats({ history }: { history: Any[] }) {
+  const since = new Date(Date.now() - 60 * 86400_000).toISOString().slice(0, 10)
+  const rows: Record<string, number[]> = {}
+  let total = 0
+  for (const h of history) {
+    if ((h.date || '') < since || !(h.tags || []).length) continue
+    total += 1
+    for (const t of h.tags) {
+      const r = (rows[t] = rows[t] || [0, 0, 0, 0])
+      r[0] += 1; r[1] += h.read_at ? 1 : 0; r[2] += h.useful_at ? 1 : 0; r[3] += h.dislike_at ? 1 : 0
+    }
+  }
+  const list = Object.entries(rows).sort((a, b) => b[1][0] - a[1][0]).slice(0, 20)
+  const max = Math.max(1, ...list.map(([, r]) => r[0]))
+  return (
+    <section style={card}>
+      <header style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+        <h3 style={{ margin: 0, fontSize: 15.5, color: C.strong }}>{L('标签统计', 'Tag stats')}</h3>
+        <span style={small}>{L(`最近 60 天 ${total} 张带标签的卡片。条长是推送次数，绿色是有用，灰色是不感兴趣。agent 按它决定接着讲哪些、去探索哪些。`, `${total} tagged cards in 60 days. Bar = times pushed; green = useful, grey = not interested. The agent uses this to decide what to deepen and where to explore.`)}</span>
+      </header>
+      {!list.length && <p style={{ ...small, margin: 0 }}>{L('还没有带标签的卡片。下一批开始会有。', 'No tagged cards yet. They start with the next batch.')}</p>}
+      <div style={{ display: 'grid', gap: 6 }}>
+        {list.map(([t, r]) => (
+          <div key={t} style={{ display: 'grid', gridTemplateColumns: 'minmax(70px, 160px) 1fr auto', gap: 10, alignItems: 'center', fontSize: 13 }}>
+            <span style={{ color: C.strong, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>#{t}</span>
+            <div style={{ height: 10, borderRadius: 99, background: tint(C.accent as string, 10), width: `${(r[0] / max) * 100}%`, minWidth: 12, display: 'flex', overflow: 'hidden' }}>
+              <span style={{ width: `${(r[2] / r[0]) * 100}%`, background: C.ok }} />
+              <span style={{ flex: 1 }} />
+              <span style={{ width: `${(r[3] / r[0]) * 100}%`, background: C.muted }} />
+            </div>
+            <span style={{ ...small, whiteSpace: 'nowrap' }}>{L(`${r[0]} 推送 · ${r[1]} 已读 · ${r[2]} 有用 · ${r[3]} 不感兴趣`, `${r[0]} · ${r[1]} read · ${r[2]} useful · ${r[3]} no`)}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Profile({ p, log, level, history }: { p: Any; log: Any[]; level: number; history: Any[] }) {
   if (!p) return <p style={small}>{L('画像还没有生成。点「再来一批」，agent 会从 Kiro Crew 的历史自动建立。', 'No profile yet. Press More and the agent builds it from your Kiro Crew history.')}</p>
   const labels = p.areas || {}
   return (
@@ -685,6 +784,7 @@ function Profile({ p, log, level }: { p: Any; log: Any[]; level: number }) {
           <Pill key={k} color={AREA_COLOR[k] || (C.muted as string)}>{a.explore ? L('探索 · ', 'Explore · ') : ''}{a.label}</Pill>
         ))}
       </div>
+      <TagStats history={history} />
       <ProfileLog log={log} />
       <div style={{ display: 'grid', gap: 14, alignItems: 'start', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}>
         <Band title={L('已掌握', 'Mastered')} hint={L('做得好的事。卡片从这里搭桥，不再推。', 'What you do well. Cards build from here and do not repeat it.')} color={C.ok as string} items={p.mastered || []} labels={labels} />
@@ -753,12 +853,17 @@ export default function ZpdDaily() {
   const labels = profile?.areas || {}
   const more = async () => {
     try {
+      await api.post('/apps/zpd-daily/api/force', {})
       await cron.run(() => { load(); setToast({ msg: L('新的一批到了', 'New cards are here') }) })
       setToast({ msg: L('正在生成新的一批，通常要几分钟。完成后会自动显示。', 'Generating a new batch. This usually takes a few minutes; it shows up when done.') })
     } catch (e: any) {
       setToast({ msg: `${L('启动失败', 'Could not start')}: ${String(e?.message || e)}` })
     }
   }
+  const todayIds = new Set(items.map((i) => i.id))
+  const since30 = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10)
+  const backlog: Any[] = (data?.history || []).filter((h: Any) => !todayIds.has(h.id) && !h.read_at && !h.dislike_at && (h.date || '') >= since30)
+  const [showBacklog, setShowBacklog] = useState(true)
   const nRead = items.filter((i) => i.read_at).length
   const nUseful = items.filter((i) => i.useful_at).length
   const nExplore = items.filter((i) => i.kind === 'explore').length
@@ -803,10 +908,23 @@ export default function ZpdDaily() {
         {tab === 'today' && (items.length ? (
           <div style={{ display: 'grid', gap: 16 }}>
             {items.map((it) => <Card key={it.id} it={it} labels={labels} onAsk={ask} onMark={(id, kind) => mark(id, kind)} />)}
+            {backlog.length > 0 && (
+              <>
+                <button type="button" onClick={() => setShowBacklog((v) => !v)} aria-expanded={showBacklog}
+                  style={{ display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'transparent', cursor: 'pointer', padding: '6px 2px', color: C.strong, fontSize: 15, fontWeight: 650 }}>
+                  <History size={15} />{L(`之前没读的（${backlog.length} 张）`, `Unread from earlier (${backlog.length})`)}
+                  <span style={{ ...small, fontWeight: 400 }}>{L('最近 30 天漏掉的卡片。有没读的卡片时，定时任务会先不生成新的。', 'Missed in the last 30 days. While cards are unread, scheduled runs wait.')}</span>
+                  <ChevronDown size={15} style={{ transform: showBacklog ? 'rotate(180deg)' : undefined }} />
+                </button>
+                {showBacklog && backlog.slice(0, 12).map((it) => <Card key={it.id} it={it} labels={labels} onAsk={ask} onMark={(id, kind) => mark(id, kind)} />)}
+                {showBacklog && backlog.length > 12 && <p style={small}>{L(`还有 ${backlog.length - 12} 张，在「历史」里按「未读」查看。`, `${backlog.length - 12} more under History → Unread.`)}</p>}
+              </>
+            )}
             <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', justifyContent: 'center', textAlign: 'center', padding: '22px 24px', borderStyle: 'dashed' }}>
               <span style={{ fontSize: 14, color: C.strong }}>
                 {nRead >= items.length ? L('这一批都读完了。', 'All read in this batch.') : L(`这一批还有 ${items.length - nRead} 张没读。`, `${items.length - nRead} left to read in this batch.`)}
                 {today?.batch > 1 ? L(` 今天第 ${today.batch} 批。`, ` Batch ${today.batch} today.`) : ''}
+                {backlog.length > 0 ? L(` 之前还有 ${backlog.length} 张没读。`, ` ${backlog.length} unread from earlier.`) : ''}
               </span>
               <Btn color={C.accent as string} title={L('按当前画像、探索档位和每批条数再生成一批', 'Generate another batch with your current profile and settings')} onClick={more} active={cron.running}>
                 {cron.running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <RefreshCw size={14} />}
@@ -826,7 +944,7 @@ export default function ZpdDaily() {
           </div>
         ) : <p style={small}>{L('今天的卡片还没有生成。可以等下一次定时运行，或点上面的「再来一批」。', 'No cards yet today. Wait for the next run, or press More above.')}</p>)}
         {tab === 'history' && <HistoryList items={data?.history || []} labels={labels} onAsk={ask} onMark={(id, kind) => mark(id, kind)} />}
-        {tab === 'profile' && <Profile p={profile} log={data?.profile_log || []} level={data?.settings?.explore_level ?? 3} />}
+        {tab === 'profile' && <Profile p={profile} log={data?.profile_log || []} level={data?.settings?.explore_level ?? 3} history={data?.history || []} />}
         {tab === 'settings' && data && <SettingsPage api={api} cron={cron} settings={data.settings || {}} onSaved={load} notify={(msg) => setToast({ msg })} />}
       </div>
     </div>

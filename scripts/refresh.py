@@ -91,6 +91,8 @@ CLASSIC_FIELDS = [
     "历史学", "人类学", "政治学与制度经济学", "医学与流行病学", "建筑与设计理论", "运筹学", "教育学与学习理论",
 ]
 OPTIONAL = {"try": 200}
+TAGS_MIN, TAGS_MAX, TAG_CAP = 1, 4, 20  # each card's own topic tags
+BACKLOG_DAYS = 30  # unread cards this recent count as the reading backlog
 POINT_CAP, POINTS_MIN, POINTS_MAX = 120, 3, 5  # characters; English terms count per letter
 RATIO_DEFAULT, RATIO_STEP, RATIO_MIN, RATIO_MAX = 0.55, 0.05, 0.3, 0.8
 PAUSE_DAYS = 7  # 「换个方向」 pauses that field for a week
@@ -185,13 +187,33 @@ def classic_target(cfg, explore_n):
     return min(cfg.get("classic", CLASSIC_DEFAULT), explore_n)
 
 
-def classic_rotation(history):
+TAG_MAX = 40
+
+
+def tags(cfg, kind=None):
+    """Interest tags: [{name, kind: like|avoid, by: user|agent, evidence?, at}]."""
+    out = [t for t in (cfg or {}).get("tags") or [] if isinstance(t, dict) and t.get("name") and t.get("kind") in ("like", "avoid")]
+    return [t for t in out if kind is None or t["kind"] == kind]
+
+
+def avoid_hit(text, cfg):
+    """The 不感兴趣 tag a piece of text runs into, or ''. Plain substring match, any case."""
+    low = (text or "").lower()
+    for t in tags(cfg, "avoid"):
+        n = t["name"].strip().lower()
+        if n and n in low:
+            return t["name"]
+    return ""
+
+
+def classic_rotation(history, cfg=None):
     """CLASSIC_FIELDS ordered by how long since a classic card came from each."""
     last = {}
     for h in history:
         if h.get("area") == CLASSIC_AREA and h.get("discipline"):
             last[h["discipline"]] = h.get("date", "")
-    return sorted(CLASSIC_FIELDS, key=lambda f: last.get(f, ""))
+    fields = [f for f in CLASSIC_FIELDS if not avoid_hit(f, cfg)]
+    return sorted(fields, key=lambda f: last.get(f, ""))
 
 
 def area_patterns(profile):
@@ -562,6 +584,7 @@ def evidence_lines(profile, cfg, history, notes):
     chats = [c for c in load("chat_log.json", []) if c.get("at", "")[:10] >= since]
     since60 = f"{now_cst() - timedelta(days=60):%Y-%m-%d}"
     failed = [h for h in history if h.get("date", "") >= since60 and marks.get(h.get("id"), {}).get("dislike")]
+    stats = tag_stats(history, marks)
     zone_areas = [(k, a) for k, a in areas.items() if not a.get("explore")]
     sparse = not zone_areas or len(profile["mastered"]) + len(profile["learning"]) < 3
     out = ["## 本次反馈带来的变化", *(f"- {n}" for n in notes or ["（没有新反馈）"]), ""]
@@ -574,7 +597,10 @@ def evidence_lines(profile, cfg, history, notes):
             "- areas（本职领域）：" + ("；".join(f"{k}={a['label']}：{'、'.join(a.get('keywords', []))}" for k, a in zone_areas) or "（空）")
             + ("　［用户最近手动改过，不要改］" if user_locked(cfg, "areas") else ""),
             f"- notes_dir（笔记目录）：{cfg.get('notes_dir') or '（空）'}",
-            f"- language（app 界面语言）：{cfg.get('language') or 'auto'}。style 为空时，卡片用这个语言写；auto 时按用户自己提问和对话用的语言。", ""]
+            f"- language（app 界面语言）：{cfg.get('language') or 'auto'}。style 为空时，卡片用这个语言写；auto 时按用户自己提问和对话用的语言。", "",
+            "## 兴趣标签（选题的硬约束；用户打的标签 agent 不能改）",
+            "- 感兴趣：" + ("、".join(f"{t['name']}（{'用户' if t.get('by') == 'user' else 'AI'}）" for t in tags(cfg, "like")) or "（没有）"),
+            "- 不感兴趣（这些主题和学科一律不推，commit 会拒绝）：" + ("、".join(f"{t['name']}（{'用户' if t.get('by') == 'user' else 'AI'}）" for t in tags(cfg, "avoid")) or "（没有）"), ""]
     if profile.get("deepen"):
         out += ["## 想深入（优先安排一张接着讲）", *(f"- [{d['area']}] {d['title']}（topic_id: {d['topic_id']}）" for d in profile["deepen"]), ""]
     out += ["## 已掌握（桥接起点，不要再推）", *(f"- {t['id']} [{t['area']}] {t['topic']}" for t in profile["mastered"]), "",
@@ -589,6 +615,10 @@ def evidence_lines(profile, cfg, history, notes):
             "## 最近 60 天的推荐失败（标了「不感兴趣」，避开同类内容和同样的切入角度）",
             *(f"- {h['date']} [{h.get('area', '')}] {h['title']}：{h.get('takeaway', '')[:60]}" for h in failed[-30:]),
             *([] if failed else ["- （没有）"]), "",
+            "## 标签统计（最近 60 天：推送 / 已读 / 有用 / 不感兴趣）",
+            "利用：多推有用多、不感兴趣少的标签。探索：选这里没有、或推得很少的标签。",
+            *(f"- {t}：{r[0]} / {r[1]} / {r[2]} / {r[3]}" for t, r in sorted(stats.items(), key=lambda x: -x[1][0])[:30]),
+            *([] if stats else ["- （还没有带标签的卡片）"]), "",
             "## 最近 14 天在学习对话里问过的问题（画像更新的依据）",
             *(f"- {c['at'][:10]} {c.get('question', '')[:120]}" for c in chats[-30:]), *([] if chats else ["- （没有）"]), "",
             "## 最近的画像更新",
@@ -612,7 +642,47 @@ def _start(drop):
     return profile, history, notes
 
 
+def backlog(history, marks):
+    """Cards of the last BACKLOG_DAYS not read and not marked 不感兴趣."""
+    since = f"{now_cst() - timedelta(days=BACKLOG_DAYS):%Y-%m-%d}"
+    return [h for h in history if h.get("date", "") >= since and not marks.get(h.get("id"), {}).get("read")
+            and not marks.get(h.get("id"), {}).get("dislike")]
+
+
+def take_force():
+    """True once after the page asked for a batch now (「再来一批」); removes the flag."""
+    try:
+        os.remove(p("work", "force_next"))
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def tag_stats(history, marks, days=60):
+    """tag -> [pushed, read, useful, dislike] over the last `days`."""
+    since = f"{now_cst() - timedelta(days=days):%Y-%m-%d}"
+    out = {}
+    for h in history:
+        if h.get("date", "") < since:
+            continue
+        m = marks.get(h.get("id"), {})
+        for t in h.get("tags") or []:
+            row = out.setdefault(t, [0, 0, 0, 0])
+            row[0] += 1
+            row[1] += bool(m.get("read"))
+            row[2] += bool(m.get("useful"))
+            row[3] += bool(m.get("dislike"))
+    return out
+
+
 def cmd_context():
+    cfg = settings()
+    forced = take_force()
+    unread = backlog(load("history.json", []), card_marks(load("feedback.json", [])))
+    if not forced and cfg.get("pause_when_unread", True) and len(unread) >= cfg["cards"]:
+        print(f"SKIP 还有 {len(unread)} 张没读的卡片（最近 {BACKLOG_DAYS} 天），这次不生成新的。"
+              "用户在 app 里点「再来一批」时会强制生成。")
+        return
     profile, history, notes = _start(("draft.json", "profile_patch.json"))
     out = [f"# ZPD Daily 画像更新依据 {now_cst():%Y-%m-%d}", "",
            *evidence_lines(profile, settings(), history, notes)]
@@ -649,7 +719,7 @@ def cmd_prepare():
            f"至少 {new_min(level, n_cards)} 张的 topic_id 是 new:<画像里没有的主题>。"
            + ("（画像里还没有本职领域，所以这次全是探索卡片。）" if not has_zone(profile) else "")
            + (f"探索卡片里至少 {cn} 张是经典理论卡片（area 写 {CLASSIC_AREA}，见 REFRESH_PROMPT「经典理论卡片」）。" if cn else ""), "",
-           *([f"## 经典理论：学科轮换（越靠前越久没推，从前几个里选）", "、".join(classic_rotation(history)[:8]), "",
+           *([f"## 经典理论：学科轮换（越靠前越久没推，从前几个里选；已去掉碰到不感兴趣标签的学科）", "、".join(classic_rotation(history, cfg)[:8]), "",
               "## 已经推过的经典理论（不要重复）",
               *(f"- {h.get('discipline', '')} · {h['title']}" for h in classics[-60:]), *([] if classics else ["- （没有）"]), ""]
              if cn else []),
@@ -702,6 +772,10 @@ def validate(draft, profile, history, level=None, n_cards=None):
             v = it.get(k)
             if v is not None and (not isinstance(v, str) or len(v) > cap):
                 errs.append(f"第 {i + 1} 条 {k} 要是不超过 {cap} 字的文字")
+        tg = it.get("tags")
+        if not isinstance(tg, list) or not TAGS_MIN <= len(tg) <= TAGS_MAX or any(
+                not isinstance(x, str) or not x.strip() or len(x) > TAG_CAP for x in tg):
+            errs.append(f"第 {i + 1} 条 tags 要有 {TAGS_MIN}-{TAGS_MAX} 个、每个 1-{TAG_CAP} 字的标签")
         pts = it.get("points")
         if not isinstance(pts, list) or not POINTS_MIN <= len(pts) <= POINTS_MAX:
             errs.append(f"第 {i + 1} 条 points 要有 {POINTS_MIN}-{POINTS_MAX} 条")
@@ -737,6 +811,12 @@ def validate(draft, profile, history, level=None, n_cards=None):
     n_classic = sum(1 for it in items if isinstance(it, dict) and it.get("area") == CLASSIC_AREA)
     if n_classic < want_classic:
         errs.append(f"至少 {want_classic} 张要是经典理论卡片（area 写 {CLASSIC_AREA}，现在 {n_classic} 张）")
+    for i, it in enumerate(items):
+        if isinstance(it, dict):
+            hit = avoid_hit(" ".join([str(it.get(k, "")) for k in ("title", "takeaway", "discipline", "topic_id")]
+                                     + [str(x) for x in it.get("tags") or []]), cfg)
+            if hit:
+                errs.append(f"第 {i + 1} 条碰到了不感兴趣标签「{hit}」，换一条")
     pushed = {h.get("title", "").strip().lower() for h in history if h.get("area") == CLASSIC_AREA}
     for i, it in enumerate(items):
         if isinstance(it, dict) and it.get("area") == CLASSIC_AREA and str(it.get("title", "")).strip().lower() in pushed:
@@ -776,7 +856,8 @@ def cmd_commit(path):
         clean = {k: it[k].strip() for k in keys if isinstance(it.get(k), str) and it[k].strip()}
         items.append({"id": iid, "kind": "explore" if exp else "zone", "area": it["area"],
                       "topic_id": it["topic_id"], "link": it["link"], "source": str(it.get("source", ""))[:40],
-                      "read_min": it["read_min"], "points": [x.strip() for x in it["points"]], **clean})
+                      "read_min": it["read_min"], "points": [x.strip() for x in it["points"]],
+                      "tags": list(dict.fromkeys(x.strip() for x in it["tags"])), **clean})
         history = [h for h in history if h.get("id") != iid]
         history.append({"date": day, **items[-1]})  # the full card, so it can be reread later
         profile["areas"][it["area"]]["last_served"] = day
@@ -928,6 +1009,33 @@ def apply_patch(profile, patch, cfg=None):
                 profile["person"] = value
             shown = "、".join(value) if isinstance(value, list) else value
             done.append(f"关于你 · {ABOUT_FIELDS[field]} → {shown}（{ev}）")
+        elif kind in ("tag", "untag"):
+            name = str(op.get("name") or "").strip()[:30]
+            cur = [t for t in cfg.get("tags") or [] if isinstance(t, dict)]
+            same = next((t for t in cur if t.get("name", "").lower() == name.lower()), None)
+            if not name:
+                errs.append(f"{n} {kind} 要有 name")
+                continue
+            if same and same.get("by") == "user":
+                errs.append(f"{n} 标签「{name}」是用户自己打的，agent 不能改")
+                continue
+            if kind == "untag":
+                if not same:
+                    errs.append(f"{n} 没有这个标签：{name}")
+                    continue
+                cfg["tags"] = [t for t in cur if t is not same]
+                done.append(f"标签 · 去掉「{name}」（{ev}）")
+                continue
+            tk = op.get("kind")
+            if tk not in ("like", "avoid"):
+                errs.append(f"{n} tag 的 kind 只能是 like 或 avoid")
+                continue
+            if len(cur) >= TAG_MAX and not same:
+                errs.append(f"{n} 标签最多 {TAG_MAX} 个")
+                continue
+            entry = {"name": name, "kind": tk, "by": "agent", "evidence": ev, "at": now_cst().isoformat(timespec="seconds")}
+            cfg["tags"] = [t for t in cur if t is not same] + [entry]
+            done.append(f"标签 · {'感兴趣' if tk == 'like' else '不感兴趣'}「{name}」（{ev}）")
         elif kind == "area":
             key = str(op.get("key") or "")
             kws = [w for w in (str(x).strip()[:40] for x in op.get("keywords") or []) if w]
@@ -955,7 +1063,7 @@ def apply_patch(profile, patch, cfg=None):
             rows = [x for x in cfg.get("areas") or [] if x.get("key") != key]
             cfg["areas"] = rows + [{"key": key, "label": a["label"], "keywords": a["keywords"]}]
         else:
-            errs.append(f"{n} op 只能是 add / move / evidence / about / area")
+            errs.append(f"{n} op 只能是 add / move / evidence / about / area / tag / untag")
     return done, errs
 
 
@@ -970,7 +1078,7 @@ def cmd_profile_update(path):
         print("REJECTED:\n" + "\n".join(f"- {e}" for e in errs))
         sys.exit(2)
     if json.dumps([profile, cfg], sort_keys=True) != before:
-        if any(c.startswith("关于你") for c in done):
+        if any(c.startswith(("关于你", "标签")) for c in done):
             cfg["agent_edited_at"] = now_cst().isoformat(timespec="seconds")
         save("settings.json", cfg)
         save("profile.json", profile)

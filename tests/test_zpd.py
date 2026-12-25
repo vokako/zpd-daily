@@ -30,7 +30,7 @@ def _draft(areas=("harness", "systems", "research"), topics=("acp-subagents", "n
               "link": f"https://example.com/{salt}/{i}", "source": "Test",
               "takeaway": "一句话结论", "points": ["要点一", "要点二", "要点三"],
               "skipped": "略过：MCP 基础", "example": "原文里的数字 53%", "read_min": 12,
-              "check": "自测问题？"}
+              "check": "自测问题？", "tags": [f"标签{i}", "共同标签"]}
         if area in EXPLORE:
             it["bridge"] = "和你工作的关系"
         else:
@@ -236,6 +236,58 @@ class TestRefresh(Base):
         self.assertIn("推荐失败", lines)
         self.assertIn(items[2]["title"], lines.split("推荐失败")[1])
 
+    def test_interest_tags(self):
+        self.write("settings.json", {"classic": 1, "tags": [{"name": "医学", "kind": "avoid", "by": "user"}]})
+        prof = self.prof()
+        self.assertNotIn("医学与流行病学", self.r.classic_rotation([], self.r.settings()))
+        d = _draft(areas=("harness", "systems", "classics"), topics=("acp-subagents", "new:主题一", "new:流行病模型"))
+        d["items"][2].update({"discipline": "医学与流行病学", "year": "1927", "title": "SIR model"})
+        self.assertTrue(any("不感兴趣标签「医学」" in e for e in self.r.validate(d, prof, [], 3)))
+        # the agent may add and drop its own tags, never the user's
+        self.write("patch.json", {"summary": "按反馈更新标签", "changes": [
+            {"op": "tag", "name": "产品策略", "kind": "like", "evidence": "连续 2 张有用"}]})
+        self.r.cmd_profile_update(os.path.join(self.tmp, "patch.json"))
+        cfg = self.jl("settings.json")
+        self.assertEqual({(t["name"], t["by"]) for t in cfg["tags"]}, {("医学", "user"), ("产品策略", "agent")})
+        for bad in ({"op": "untag", "name": "医学", "evidence": "e"}, {"op": "tag", "name": "医学", "kind": "like", "evidence": "e"},
+                    {"op": "tag", "name": "x", "kind": "maybe", "evidence": "e"}):
+            self.write("patch.json", {"summary": "x", "changes": [bad]})
+            with self.assertRaises(SystemExit):
+                self.r.cmd_profile_update(os.path.join(self.tmp, "patch.json"))
+        self.write("patch.json", {"summary": "去掉", "changes": [{"op": "untag", "name": "产品策略", "evidence": "e"}]})
+        self.r.cmd_profile_update(os.path.join(self.tmp, "patch.json"))
+        self.assertEqual([t["name"] for t in self.jl("settings.json")["tags"]], ["医学"])
+        lines = "\n".join(self.r.evidence_lines(prof, self.r.settings(), [], []))
+        self.assertIn("医学（用户）", lines)
+
+    def test_backlog_pauses_scheduled_runs(self):
+        self.commit(_draft())
+        self.r.cmd_context()                                                  # 3 unread >= 3 per batch
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "work", "context.md")))
+        os.makedirs(os.path.join(self.tmp, "work"), exist_ok=True)
+        open(os.path.join(self.tmp, "work", "force_next"), "w").close()      # 「再来一批」 forces one run
+        self.r.cmd_context()
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "work", "context.md")))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "work", "force_next")))
+        os.remove(os.path.join(self.tmp, "work", "context.md"))
+        self.write("settings.json", {"classic": 0, "pause_when_unread": False})
+        self.r.cmd_context()
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "work", "context.md")))
+
+    def test_card_tags_and_stats(self):
+        d = _draft(); d["items"][0]["tags"] = []
+        self.assertTrue(any("tags" in e for e in self.r.validate(d, self.prof(), [], 3)))
+        d = _draft(); d["items"][0]["tags"] = ["长" * 30]
+        self.assertTrue(any("tags" in e for e in self.r.validate(d, self.prof(), [], 3)))
+        self.commit(_draft())
+        items = self.jl("today.json")["items"]
+        self.assertEqual(items[0]["tags"], ["标签0", "共同标签"])
+        ev = [{"item_id": items[0]["id"], "kind": "useful", "at": "2026-12-24T09:00:00+08:00"}]
+        stats = self.r.tag_stats(self.jl("history.json"), self.r.card_marks(ev), days=9999)
+        self.assertEqual(stats["共同标签"], [3, 1, 1, 0])
+        self.write("settings.json", {"classic": 0, "tags": [{"name": "共同", "kind": "avoid", "by": "user"}]})
+        self.assertTrue(any("不感兴趣标签" in e for e in self.r.validate(_draft(salt="q"), self.prof(), [], 3)))
+
     def test_profile_update_changes_about(self):
         self.write("settings.json", {"classic": 0, "role": "旧描述", "search_terms": ["a"],
                                      "user_edits": {"curious": "2999-01-01T00:00:00+08:00"}})
@@ -428,6 +480,15 @@ class TestBackend(Base):
         self.assertEqual(self.r.settings()["explore_level"], 5)               # the script reads the same file
         self.assertEqual(set(s["user_edits"]), {"role", "search_terms", "areas"})  # what the user changed by hand
         self.assertEqual(self.call("POST", api, {"cards": 0})[0], 400)
+        self.assertEqual(self.call("POST", api, {"tags": [{"name": "", "kind": "like"}]})[0], 400)
+        tg = self.jl("settings.json")
+        tg["tags"] = [{"name": "经济学", "kind": "like", "by": "agent"}, {"name": "法律", "kind": "avoid", "by": "agent"}]
+        self.write("settings.json", tg)
+        self.assertEqual(self.call("POST", api, {"tags": [{"name": "医学", "kind": "avoid"}], "drop_agent_tags": ["法律"]})[0], 200)
+        self.assertEqual({(t["name"], t["by"]) for t in self.jl("settings.json")["tags"]}, {("医学", "user"), ("经济学", "agent")})
+        self.assertEqual(self.call("POST", api, {"pause_when_unread": "yes"})[0], 400)
+        self.assertEqual(self.call("POST", "/apps/zpd-daily/api/force", {})[0], 200)
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "work", "force_next")))
         self.assertEqual(self.call("POST", api, {"language": "fr"})[0], 400)
         self.assertEqual(self.call("POST", api, {"language": "en"})[0], 200)
         self.assertEqual(self.call("POST", api, {"cards": 6})[0], 200)
